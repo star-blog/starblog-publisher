@@ -40,6 +40,7 @@ public partial class SitePostsViewModel : PageViewModelBase {
     public ObservableCollection<SitePostListItem> Posts { get; } = new();
     public ObservableCollection<StackBreadcrumb> Breadcrumbs { get; } = new();
     public ObservableCollection<Category> CategoryFilters { get; } = new();
+    public IEnumerable<Category> MoveCategories => CategoryFilters.Where(c => c.Id > 0);
     public IReadOnlyList<SitePostStatusFilter> StatusFilters { get; }
 
     public static Category AllCategoriesSentinel { get; } = new() { Id = 0, Text = "全部分类" };
@@ -166,6 +167,30 @@ public partial class SitePostsViewModel : PageViewModelBase {
         if (HasSelectedPost) OpenEditor(SelectedPost!.Id);
     }
 
+    public async Task MoveToCategoryAsync(SitePostListItem post, Category category) {
+        if (IsBusy || NeedsLogin || category.Id <= 0 || category.Id == post.CategoryId) return;
+
+        IsBusy = true;
+        StatusMessage = "正在移动文章…";
+        PublishResult result;
+        try {
+            result = await _library.MoveToCategoryAsync(post.Id, category.Id);
+        }
+        finally {
+            IsBusy = false;
+        }
+
+        if (result.Success || _refreshPending) await RefreshAsync();
+        if (result.Success) {
+            GuiHost.ToastSuccess("文章已移动", $"「{post.Title}」已移动到「{category.DisplayName}」。");
+        }
+        else {
+            var message = result.ErrorMessage ?? "移动文章失败";
+            if (!HasLoadError) StatusMessage = message;
+            GuiHost.ToastError("移动文章失败", message);
+        }
+    }
+
     [RelayCommand]
     private void OpenCategories() {
         var page = new CategoryManageViewModel(_categories, () => _ = LoadFiltersAsync());
@@ -236,6 +261,7 @@ public partial class SitePostsViewModel : PageViewModelBase {
             CategoryFilters.Clear();
             CategoryFilters.Add(AllCategoriesSentinel);
             foreach (var category in result.Categories) CategoryFilters.Add(category);
+            OnPropertyChanged(nameof(MoveCategories));
             SelectedCategoryFilter = CategoryApplicationService.Flatten(CategoryFilters)
                 .FirstOrDefault(c => c.Id == selectedId) ?? AllCategoriesSentinel;
         }
@@ -315,6 +341,7 @@ public sealed class SitePostListItem(BlogPost post) {
     public BlogPost Post { get; } = post;
     public string Id => Post.Id;
     public string Title => string.IsNullOrWhiteSpace(Post.Title) ? "(无标题)" : Post.Title;
+    public int CategoryId => Post.Category?.Id ?? Post.CategoryId;
     public string StatusText => Post.IsPublish ? "已发布" : "草稿";
     public string CategoryName => Post.Category?.DisplayName ?? string.Empty;
     public string UpdatedAt => Post.LastUpdateTime == default

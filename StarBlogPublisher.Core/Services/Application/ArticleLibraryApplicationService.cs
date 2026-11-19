@@ -57,6 +57,30 @@ public class ArticleLibraryApplicationService {
         if (string.IsNullOrWhiteSpace(dto.Content)) return PublishResult.Fail("文章内容为空");
         if (dto.CategoryId <= 0) return PublishResult.Fail("请选择文章分类");
 
+        return await UpdatePostAsync(id, dto);
+    }
+
+    public async Task<PublishResult> MoveToCategoryAsync(string id, int categoryId) {
+        if (string.IsNullOrWhiteSpace(id)) return PublishResult.Fail("文章 ID 不能为空");
+        if (categoryId <= 0) return PublishResult.Fail("请选择文章分类");
+
+        // The list omits the body and PUT replaces editable fields, so use the latest details.
+        var result = await GetAsync(id);
+        if (!result.Success || result.Post is not { } post) return result;
+        if (post.Category?.Id == categoryId) return result;
+
+        return await UpdatePostAsync(id, new PostUpdateDto {
+            Title = post.Title,
+            Slug = post.Slug,
+            Status = post.Status,
+            IsPublish = post.IsPublish,
+            Summary = post.Summary ?? string.Empty,
+            Content = post.Content ?? string.Empty,
+            CategoryId = categoryId
+        });
+    }
+
+    private async Task<PublishResult> UpdatePostAsync(string id, PostUpdateDto dto) {
         try {
             var resp = await _api.BlogPost.Update(id, dto);
             if (resp == null) return PublishResult.Fail("更新文章失败");

@@ -107,8 +107,13 @@
                         </Border>
                         <Panel>
                             <ListBox x:Name="PostList" Classes="SiteRows" ItemsSource="{Binding Posts}" SelectedItem="{Binding SelectedPost}"
-                                     DoubleTapped="OnPostDoubleTapped" IsVisible="{Binding HasPosts}"
+                                     DoubleTapped="OnPostDoubleTapped" ContextRequested="OnPostContextRequested" IsVisible="{Binding HasPosts}"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="站点文章列表">
+                                <ListBox.Styles>
+                                    <Style Selector="ListBoxItem">
+                                        <Setter Property="Background" Value="Transparent" />
+                                    </Style>
+                                </ListBox.Styles>
                                 <ListBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding OpenSelectedCommand}" /></ListBox.KeyBindings>
                                 <ListBox.ItemTemplate><DataTemplate x:DataType="vm:SitePostListItem">
                                     <Grid ColumnDefinitions="*,64,120" ColumnSpacing="8">
