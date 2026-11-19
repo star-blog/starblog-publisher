@@ -72,6 +72,26 @@ public class ArticleLibraryApplicationServiceTests {
         result.Post.IsPublish.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task MoveToCategoryAsync_PreservesEditableFieldsFromDetails(bool isPublish) {
+        const string body = "---\ntitle: Legacy\n---\n# Body\n";
+        _mockBlogPost.Setup(x => x.Get("p1")).ReturnsAsync(new BlogPost {
+            Id = "p1", Title = "Legacy", Slug = "legacy", Status = "marker", Summary = "Summary",
+            Content = body, IsPublish = isPublish, CategoryId = 1
+        });
+        _mockBlogPost.Setup(x => x.Update("p1", It.IsAny<PostUpdateDto>()))
+            .ReturnsAsync(new BlogPost { Id = "p1", CategoryId = 2 });
+
+        var result = await _library.MoveToCategoryAsync("p1", 2);
+
+        result.Success.Should().BeTrue();
+        _mockBlogPost.Verify(x => x.Update("p1", It.Is<PostUpdateDto>(dto =>
+            dto.CategoryId == 2 && dto.Title == "Legacy" && dto.Slug == "legacy" && dto.Status == "marker"
+            && dto.Summary == "Summary" && dto.Content == body && dto.IsPublish == isPublish)), Times.Once);
+    }
+
     [Fact]
     public async Task DeleteAsync_NoContent_ReturnsSuccess() {
         _mockBlogPost.Setup(x => x.Delete("p1"))

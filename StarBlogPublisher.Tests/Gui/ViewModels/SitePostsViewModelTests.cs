@@ -83,6 +83,33 @@ public class SitePostsViewModelTests {
     }
 
     [Fact]
+    public async Task MoveToCategoryAsync_MovesRequestedRowAndReloadsFilteredPage() {
+        var posts = new Mock<IBlogPost>();
+        posts.Setup(x => x.Get("moved")).ReturnsAsync(new BlogPost { Id = "moved", Title = "Moved", CategoryId = 1 });
+        posts.Setup(x => x.Update("moved", It.Is<PostUpdateDto>(dto => dto.CategoryId == 2)))
+            .ReturnsAsync(new BlogPost { Id = "moved", CategoryId = 2 });
+        posts.Setup(x => x.GetList(It.IsAny<PostListQuery>())).ReturnsAsync(PageResult("remaining", 1, 1));
+        var vm = LoggedInLibrary(posts);
+        try {
+            var source = new Category { Id = 1, Text = "Source" };
+            var moved = new SitePostListItem(new BlogPost { Id = "moved", Category = source });
+            vm.SelectedCategoryFilter = source;
+            vm.Posts.Add(moved);
+            vm.Posts.Add(new SitePostListItem(new BlogPost { Id = "remaining" }));
+            vm.SelectedPost = vm.Posts[1];
+
+            await vm.MoveToCategoryAsync(moved, new Category { Id = 2, Text = "Target" });
+
+            posts.Verify(x => x.Get("moved"), Times.Once);
+            posts.Verify(x => x.GetList(It.Is<PostListQuery>(q => q.CategoryId == 1 && q.Page == 1)), Times.Once);
+            vm.Posts.Should().ContainSingle(p => p.Id == "remaining");
+            vm.SelectedPost!.Id.Should().Be("remaining");
+            vm.IsBusy.Should().BeFalse();
+        }
+        finally { GlobalState.Instance.Logout(); }
+    }
+
+    [Fact]
     public async Task FailedLoad_ShowsFailureAndClearsStaleSelection() {
         var posts = new Mock<IBlogPost>();
         posts.Setup(x => x.GetList(It.IsAny<PostListQuery>())).ThrowsAsync(new IOException("offline"));
