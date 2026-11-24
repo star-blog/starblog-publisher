@@ -4,8 +4,6 @@ using AvaloniaEdit;
 using FluentAvalonia.UI;
 using FluentAvalonia.UI.Windowing;
 using System;
-using Optris.Icons.Avalonia;
-using Optris.Icons.Avalonia.FontAwesome;
 using StarBlogPublisher.Services;
 
 namespace StarBlogPublisher;
@@ -19,8 +17,6 @@ sealed class Program {
     }
 
     public static AppBuilder BuildAvaloniaApp() {
-        IconProvider.Current.Register<FontAwesomeIconProvider>();
-
         var appBuilder = AppBuilder.Configure<App>()
             .UsePlatformDetect()
             // Prime satellite UI assemblies before FALocalizationHelper / theme fonts resolve avares://.
@@ -51,7 +47,6 @@ sealed class Program {
         _ = typeof(FALocalizationHelper).Assembly;
         _ = typeof(TextEditor).Assembly;
         _ = typeof(FluentIcons.Avalonia.Fluent.SymbolIcon).Assembly;
-        _ = typeof(FontAwesomeIconProvider).Assembly;
         StartupLog.Mark("aot_assemblies_primed");
     }
 }

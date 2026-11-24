@@ -3,9 +3,9 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:StarBlogPublisher.ViewModels"
-             xmlns:i="https://github.com/projektanker/icons.avalonia"
              xmlns:fi="using:FluentIcons.Avalonia.Fluent"
              xmlns:controls="using:StarBlogPublisher.Views.Controls"
+             xmlns:services="using:StarBlogPublisher.Services"
              mc:Ignorable="d"
              x:Class="StarBlogPublisher.Views.WeChatView"
              x:DataType="vm:WeChatViewModel">
@@ -44,7 +44,8 @@
     <Panel>
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10"
                     IsVisible="{Binding !HasArticle}">
-            <i:Icon Value="fa-brands fa-weixin" FontSize="36" Foreground="#07C160" />
+            <PathIcon Data="{x:Static services:AppAssets.WeChatLogo}" Width="36" Height="36"
+                      HorizontalAlignment="Center" Foreground="#07C160" />
             <TextBlock Text="先在「发布」页加载一篇 Markdown 文章" FontSize="16" HorizontalAlignment="Center" />
             <TextBlock Text="文章会在这里生成适合公众号粘贴和草稿箱上传的排版。"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" />

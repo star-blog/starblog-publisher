@@ -44,7 +44,6 @@ internal static class Program {
             Environment.Exit(1);
         }, null, TimeSpan.FromSeconds(watchdogSeconds), Timeout.InfiniteTimeSpan);
         try {
-            Optris.Icons.Avalonia.IconProvider.Current.Register<Optris.Icons.Avalonia.FontAwesome.FontAwesomeIconProvider>();
             var lifetime = new ClassicDesktopStyleApplicationLifetime { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont().SetupWithLifetime(lifetime);
             var window = (MainWindow)lifetime.MainWindow!;
