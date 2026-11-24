@@ -8,24 +8,42 @@
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
         <ApplicationIcon>Assets\logo.ico</ApplicationIcon>
         <LangVersion>default</LangVersion>
+        <IsAotCompatible>true</IsAotCompatible>
+    </PropertyGroup>
 
-        <!-- AOT 相关配置 -->
-        <!-- <PublishAot>true</PublishAot>
+    <!-- Applied when build.cs / CI pass -p:PublishAot=true. Keeps Debug/F5 unaffected. -->
+    <PropertyGroup Condition="'$(PublishAot)' == 'true'">
         <TrimMode>full</TrimMode>
-        <InvariantGlobalization>true</InvariantGlobalization>
-        <IlcGenerateStackTraceData>false</IlcGenerateStackTraceData>
-        <IlcOptimizationPreference>Size</IlcOptimizationPreference>
+        <!-- Avalonia 12.1.2 uses Assembly.GetName() during avares:// lookup. Under
+             invariant globalization, culture-specific assemblies can make that lookup fail. -->
+        <InvariantGlobalization>false</InvariantGlobalization>
+        <StripSymbols>true</StripSymbols>
+        <DebuggerSupport>false</DebuggerSupport>
+        <EventSourceSupport>false</EventSourceSupport>
+        <MetadataUpdaterSupport>false</MetadataUpdaterSupport>
+        <StackTraceSupport>false</StackTraceSupport>
+        <UseSystemResourceKeys>true</UseSystemResourceKeys>
+        <OptimizationPreference>Size</OptimizationPreference>
         <IlcFoldIdenticalMethodBodies>true</IlcFoldIdenticalMethodBodies>
-        
-        <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault> -->
+        <!-- Keep STJ reflection for a few remaining call sites (WeChat draft payloads, AI model list).
+             Startup-critical paths use source generation. Refit/Newtonsoft still need rd.xml roots. -->
+        <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+        <!-- Avalonia 12 no longer needs COM for accessibility; disable for smaller AOT. -->
+        <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
     </PropertyGroup>
 
     <ItemGroup>
         <RdXmlFile Include="rd.xml" />
+        <TrimmerRootAssembly Include="StarBlogPublisher" />
+        <TrimmerRootAssembly Include="FluentAvalonia" />
+        <TrimmerRootAssembly Include="AvaloniaEdit" />
+        <TrimmerRootAssembly Include="FluentIcons.Resources.Avalonia" />
     </ItemGroup>
 
     <ItemGroup>
         <AvaloniaResource Include="Assets\**" />
+        <!-- Duplicate logo as EmbeddedResource for Native AOT: avares:// assembly lookup is unreliable there. -->
+        <EmbeddedResource Include="Assets\logo.webp" LogicalName="StarBlogPublisher.Assets.logo.webp" />
     </ItemGroup>
 
     <ItemGroup>

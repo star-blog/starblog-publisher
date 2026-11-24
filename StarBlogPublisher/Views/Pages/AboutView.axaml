@@ -75,7 +75,7 @@
                                 Background="{DynamicResource ControlFillColorDefaultBrush}"
                                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                                 BorderThickness="1" Padding="8" VerticalAlignment="Top">
-                            <Image Source="/Assets/logo.webp" Stretch="Uniform"
+                            <Image x:Name="AboutLogo" Stretch="Uniform"
                                    AutomationProperties.Name="StarBlog Publisher 图标" />
                         </Border>
 

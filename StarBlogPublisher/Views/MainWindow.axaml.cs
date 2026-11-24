@@ -26,6 +26,7 @@ public partial class MainWindow : FAAppWindow {
     private readonly WindowMaterialService _material = new();
     public MainWindow() {
         InitializeComponent();
+        TitleLogo.Source = AppAssets.TryLoadLogo();
         TitleBar.ExtendsContentIntoTitleBar = true;
         _material.Attach(this);
         _material.Apply(

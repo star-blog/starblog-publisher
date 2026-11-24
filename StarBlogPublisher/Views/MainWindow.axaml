@@ -75,7 +75,7 @@
 
         <Grid Height="{Binding TitleBarHeight}" Margin="0,0,140,0" VerticalAlignment="Top" ColumnDefinitions="48,Auto,*,Auto">
             <Border Background="Transparent" PointerPressed="OnTitleBarPointerPressed">
-                <Image Source="/Assets/logo.webp"
+                <Image x:Name="TitleLogo"
                        Width="24"
                        Height="24"
                        Stretch="Uniform"

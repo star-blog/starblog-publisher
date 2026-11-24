@@ -38,10 +38,11 @@ try
         Console.WriteLine("Dry run; no files will be published or deleted.");
         foreach (var build in builds)
         {
-            Console.WriteLine(FormatPublishCommand(build, version));
-            if (IsWindowsRid(build.Rid))
-                Console.WriteLine($"Would copy {ProjectName}.exe to dist\\{ProjectName}.exe");
+            var publishDirectory = GetPublishDirectory(projectDirectory, targetFramework, build);
+            Console.WriteLine($"dotnet {string.Join(' ', CreatePublishArguments(build, version))} --output \"{publishDirectory}\"");
         }
+        if (builds.Any(build => IsWindowsRid(build.Rid)))
+            Console.WriteLine($"Would copy the last successful Windows publish to dist\\{ProjectName}.exe and any DLLs beside it.");
         return;
     }
 
@@ -54,12 +55,20 @@ try
     Directory.CreateDirectory(distDirectory);
 
     var successCount = 0;
-    string? windowsExecutableLabel = null;
+    string? lastWindowsPublish = null;
     foreach (var build in builds)
     {
-        if (BuildAndPackage(build, targetFramework, projectDirectory, distDirectory, version, ref windowsExecutableLabel))
+        var publishDirectory = GetPublishDirectory(projectDirectory, targetFramework, build);
+        if (BuildAndPackage(build, projectDirectory, publishDirectory, distDirectory, version))
+        {
             successCount++;
+            if (IsWindowsRid(build.Rid))
+                lastWindowsPublish = publishDirectory;
+        }
     }
+
+    if (lastWindowsPublish is not null)
+        CopyWindowsExecutable(lastWindowsPublish, distDirectory);
 
     Console.WriteLine($"\nBuild complete: {successCount}/{builds.Count}");
     Environment.ExitCode = successCount == builds.Count ? 0 : 1;
@@ -90,11 +99,11 @@ static Dictionary<string, BuildConfiguration> CreateBuildConfigurations() => new
         AotSupportedRids: null),
     // Native AOT compilation needs the native linker for the host OS, therefore the
     // default and accepted RIDs are deliberately limited to the current host family.
+    // Native AOT size/trim defaults live in StarBlogPublisher.csproj when PublishAot=true.
+    // Keep the publish invocation lean so CI and local builds share one source of truth.
     ["aot"] = new(
         "Native AOT",
-        ["--self-contained", "true", "-p:PublishAot=true", "-p:TrimMode=full", "-p:InvariantGlobalization=true",
-         "-p:IlcGenerateStackTraceData=false", "-p:IlcOptimizationPreference=Size",
-         "-p:IlcFoldIdenticalMethodBodies=true", "-p:JsonSerializerIsReflectionEnabledByDefault=true"],
+        ["--self-contained", "true", "-p:PublishAot=true"],
         DefaultRids: GetHostAotRids(),
         AotSupportedRids: GetHostAotRids())
 };
@@ -173,23 +182,27 @@ static List<BuildTarget> ResolveBuilds(BuildOptions options, IReadOnlyDictionary
     return builds;
 }
 
-static bool BuildAndPackage(BuildTarget build, string targetFramework, string projectDirectory, string distDirectory, string version, ref string? windowsExecutableLabel)
+static string GetPublishDirectory(string projectDirectory, string targetFramework, BuildTarget build) =>
+    Path.Combine(projectDirectory, "bin", "Release", targetFramework, build.Rid, "packages", build.Profile.ToLowerInvariant());
+
+static bool BuildAndPackage(BuildTarget build, string projectDirectory, string publishDirectory, string distDirectory, string version)
 {
     var targetName = build.Rid;
     Console.WriteLine($"\nBuilding {build.Profile} - {targetName}...");
 
     try
     {
-        var publishDirectory = Path.Combine(projectDirectory, "bin", "Release", targetFramework, build.Rid!, "publish");
         Console.WriteLine($"Publish directory: {publishDirectory}");
 
-        RunProcess("dotnet", CreatePublishArguments(build, version), projectDirectory);
+        RunProcess("dotnet", [.. CreatePublishArguments(build, version), "--output", publishDirectory], projectDirectory);
+        if (IsWindowsRid(build.Rid) && !File.Exists(Path.Combine(publishDirectory, $"{ProjectName}.exe")))
+            throw new FileNotFoundException($"Published executable not found in {publishDirectory}.");
+
         DeleteSymbolFiles(publishDirectory);
 
         var zipFileName = GetPackageFileName(build, version);
         CreateZip(publishDirectory, Path.Combine(distDirectory, zipFileName));
         Console.WriteLine($"Packaged: {zipFileName}");
-        windowsExecutableLabel = CopyWindowsExecutable(publishDirectory, distDirectory, build, windowsExecutableLabel);
         return true;
     }
     catch (Exception exception)
@@ -199,33 +212,29 @@ static bool BuildAndPackage(BuildTarget build, string targetFramework, string pr
     }
 }
 
-static string FormatPublishCommand(BuildTarget build, string version) => $"dotnet {string.Join(' ', CreatePublishArguments(build, version))}";
-
 static string[] CreatePublishArguments(BuildTarget build, string version) =>
     build.Compress
         ? ["publish", "-c", "Release", "-r", build.Rid, .. build.Configuration.Arguments, "-p:Version=" + version, "-p:EnableCompressionInSingleFile=true"]
         : ["publish", "-c", "Release", "-r", build.Rid, .. build.Configuration.Arguments, "-p:Version=" + version];
 
-// Single-file and Native AOT Windows publishes emit one StarBlogPublisher.exe.
-// Leave that file beside the zip so dist can be launched without unpacking.
-// Several Windows targets in one run keep the executable from the last Windows publish.
-static string? CopyWindowsExecutable(string publishDirectory, string distDirectory, BuildTarget build, string? previousLabel)
+// Single-file and Native AOT Windows publishes emit StarBlogPublisher.exe (plus native
+// Skia/HarfBuzz/ANGLE DLLs for AOT). Leave a runnable copy beside the zip so dist can
+// be launched without unpacking. Several Windows targets in one run keep the files from
+// the last Windows publish.
+static void CopyWindowsExecutable(string publishDirectory, string distDirectory)
 {
-    if (!IsWindowsRid(build.Rid))
-        return previousLabel;
-
     var fileName = $"{ProjectName}.exe";
     var source = Path.Combine(publishDirectory, fileName);
-    if (!File.Exists(source))
-        throw new FileNotFoundException($"Published executable not found: {source}");
-
-    var label = $"{build.Profile}/{build.Rid}";
-    if (previousLabel is not null)
-        Console.WriteLine($"Replacing {fileName} ({previousLabel}) with {label}.");
-
-    File.Copy(source, Path.Combine(distDirectory, fileName), overwrite: true);
+    File.Copy(source, Path.Combine(distDirectory, fileName));
     Console.WriteLine($"Executable: {fileName}");
-    return label;
+
+    // AOT is not a true single-file publish: SkiaSharp / HarfBuzz / ANGLE stay as sidecars.
+    foreach (var native in Directory.EnumerateFiles(publishDirectory, "*.dll"))
+    {
+        var name = Path.GetFileName(native);
+        File.Copy(native, Path.Combine(distDirectory, name));
+        Console.WriteLine($"Native: {name}");
+    }
 }
 
 static bool IsWindowsRid(string rid) => rid.StartsWith("win-", StringComparison.OrdinalIgnoreCase);
@@ -343,8 +352,8 @@ Options:
 
 Output:
   dist\                Zip package for every selected target. A Windows publish
-                       also copies StarBlogPublisher.exe here. Several Windows
-                       targets in one run leave the last Windows executable.
+                       also copies StarBlogPublisher.exe and its DLLs here.
+                       These files come from the last successful Windows publish.
 
 Examples:
   dotnet run --file .\build.cs --
