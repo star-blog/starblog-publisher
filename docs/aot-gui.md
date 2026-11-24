@@ -25,6 +25,21 @@ Windows 需要 Visual Studio 的「使用 C++ 的桌面开发」工作负载。`
 
 应用也会记录内部阶段到 `%LocalAppData%\StarBlogPublisher\startup.log`。`window_opened` 对应 Avalonia 的 `Opened` 事件，`webview_navigation_completed` 对应首次 WebView 导航完成。系统冷启动和预览就绪需单独测量。
 
+## 进一步瘦身
+
+以下对照均使用 `OptimizationPreference=Size`、win-x64 和相同的 ZIP 压缩级别。Skia、HarfBuzz 和 ANGLE 三个原生 DLL 合计 18.84 MB。
+
+| 配置 | 解压体积 | ZIP |
+| --- | ---: | ---: |
+| Size 基线 | 84.09 MB | 35.59 MB |
+| **复用微信图标几何，移除 Font Awesome 依赖** | **79.43 MB** | **34.87 MB** |
+| 移除项目文件的 `TrimmerRootAssembly` 项 | 83.27 MB | 35.21 MB |
+| 再移除 `rd.xml` 的 Avalonia、Avalonia.Markup.Xaml 和 FluentAvalonia 整库保留 | 78.67 MB | 33.30 MB |
+| 再移除 GUI 应用程序集的整库保留 | 77.67 MB | 32.92 MB |
+| 复用图标并移除三项 UI 整库保留，保留 GUI 应用程序集 | 74.01 MB | 32.57 MB |
+
+发布默认采用图标复用方案，已用实际 AOT 产物确认公众号页空状态和侧栏的微信标志正常显示。其余裁剪方案能打开主窗口，发布前还需要覆盖 Markdown 预览、站点文章与设置等依赖运行时加载或反射的路径。
+
 ## AOT 兼容性
 
 - Avalonia 12.1.2 的资源解析器通过 `Assembly.GetName()` 查找程序集。对带本地化资源的程序集，invariant globalization 可能令查找失败，导致缺少 `avares://FluentAvalonia/Assets/ControlStrings.json`。同一份代码切换该选项即可复现。开启 globalization 的体积差约 0.21 MB。
