@@ -348,7 +348,8 @@ public partial class MarkdownEditorView : UserControl {
 
         try {
             // Only scroll the current document; a tab switch may still be loading its WebView page.
-            var expectedUrl = System.Text.Json.JsonSerializer.Serialize(document.PreviewUri?.AbsoluteUri);
+            // Manual JSON string encoding avoids System.Text.Json reflection under Native AOT.
+            var expectedUrl = ToJsonString(document.PreviewUri?.AbsoluteUri);
             var sourceLine = _pendingPreviewSourceLine?.ToString(CultureInfo.InvariantCulture) ?? "null";
             await PreviewBrowser.InvokeScript($$"""
                 (() => {
@@ -400,5 +401,16 @@ public partial class MarkdownEditorView : UserControl {
 
     private bool IsDarkTheme() {
         return ActualThemeVariant == ThemeVariant.Dark;
+    }
+
+    private static string ToJsonString(string? value) {
+        if (value is null) {
+            return "null";
+        }
+
+        return "\"" + value.Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("\"", "\\\"", StringComparison.Ordinal)
+            .Replace("\r", "\\r", StringComparison.Ordinal)
+            .Replace("\n", "\\n", StringComparison.Ordinal) + "\"";
     }
 }

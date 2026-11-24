@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.Input;
@@ -37,8 +38,11 @@ public partial class PublishViewModel {
     public string OutlineText => string.Join(Environment.NewLine, ArticleContent.Split('\n')
         .Where(line => System.Text.RegularExpressions.Regex.IsMatch(line, @"^#{1,6}\s+"))
         .Select(line => line.TrimEnd('\r')));
-    private string MetadataSnapshot() => JsonSerializer.Serialize(new ArticleProperties(
-        ArticleTitle, ArticleDescription, ArticleSlug, ArticleKeywords, SelectedCategory?.Id)) + System.Text.Json.JsonSerializer.Serialize(_coverSession?.State, CoverJsonContext.Default.ArticleCoverState);
+    private string MetadataSnapshot() =>
+        JsonSerializer.Serialize(
+            new ArticleProperties(ArticleTitle, ArticleDescription, ArticleSlug, ArticleKeywords, SelectedCategory?.Id),
+            ArticlePropertiesJson.Default.ArticleProperties)
+        + JsonSerializer.Serialize(_coverSession?.State, CoverJsonContext.Default.ArticleCoverState);
 
     public void InitializeNewDocument() {
         HasLoadedArticle = true;
@@ -118,7 +122,9 @@ public partial class PublishViewModel {
             _sidecarPostId = sidecar.PostId;
             _sidecarIsPublish = sidecar.IsPublish;
             _sidecarLastSyncedAt = sidecar.LastSyncedAt;
-            _savedMetadata = JsonSerializer.Serialize(new ArticleProperties(sidecar.Title, sidecar.Description, sidecar.Slug, sidecar.Keywords, sidecar.Category?.Id))
+            _savedMetadata = JsonSerializer.Serialize(
+                    new ArticleProperties(sidecar.Title, sidecar.Description, sidecar.Slug, sidecar.Keywords, sidecar.Category?.Id),
+                    ArticlePropertiesJson.Default.ArticleProperties)
                 + JsonSerializer.Serialize(sidecar.Cover, CoverJsonContext.Default.ArticleCoverState);
             _isNewDocument = false;
             _coverBaseline = CoverRecoveryStore.Fingerprint(path); ClearCoverRecovery();
@@ -178,5 +184,9 @@ public partial class PublishViewModel {
         !string.IsNullOrEmpty(left) && !string.IsNullOrEmpty(right) &&
         string.Equals(left, right, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 
-    private record ArticleProperties(string Title, string Description, string Slug, string Keywords, int? CategoryId);
+    internal sealed record ArticleProperties(string Title, string Description, string Slug, string Keywords, int? CategoryId);
 }
+
+[JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Metadata)]
+[JsonSerializable(typeof(PublishViewModel.ArticleProperties))]
+internal partial class ArticlePropertiesJson : JsonSerializerContext;

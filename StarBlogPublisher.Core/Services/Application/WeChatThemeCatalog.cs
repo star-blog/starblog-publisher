@@ -15,9 +15,6 @@ namespace StarBlogPublisher.Services.Application;
 public static class WeChatThemeCatalog {
     public const string DefaultThemeId = "newspaper";
     private const string ResourcePrefix = ".Resources.WeChatThemes.";
-    private static readonly JsonSerializerOptions JsonOptions = new() {
-        PropertyNameCaseInsensitive = true
-    };
 
     private static readonly IReadOnlyDictionary<string, string> Aliases =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
@@ -121,7 +118,7 @@ public static class WeChatThemeCatalog {
     }
 
     private static WeChatTheme Parse(string id, string json) {
-        var dto = JsonSerializer.Deserialize<ThemeDto>(json, JsonOptions)
+        var dto = JsonSerializer.Deserialize(json, WeChatThemeJson.Default.ThemeDto)
                   ?? throw new InvalidOperationException($"Invalid WeChat theme JSON: {id}");
 
         var colors = dto.Colors ?? new Dictionary<string, string>();
@@ -162,7 +159,7 @@ public static class WeChatThemeCatalog {
     private static string Color(IReadOnlyDictionary<string, string> colors, string key, string fallback) =>
         colors.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value) ? value : fallback;
 
-    private sealed class ThemeDto {
+    internal sealed class ThemeDto {
         public string? Name { get; set; }
         public string? Description { get; set; }
         public Dictionary<string, string>? Colors { get; set; }
@@ -171,7 +168,7 @@ public static class WeChatThemeCatalog {
         public CardDto? Card { get; set; }
     }
 
-    private sealed class CardDto {
+    internal sealed class CardDto {
         [JsonPropertyName("bg")] public string? Bg { get; set; }
         [JsonPropertyName("card_bg")] public string? CardBg { get; set; }
         [JsonPropertyName("card_texture")] public string? CardTexture { get; set; }
@@ -181,3 +178,8 @@ public static class WeChatThemeCatalog {
         [JsonPropertyName("card_radius")] public string? CardRadius { get; set; }
     }
 }
+
+[JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Metadata, PropertyNameCaseInsensitive = true)]
+[JsonSerializable(typeof(WeChatThemeCatalog.ThemeDto))]
+[JsonSerializable(typeof(WeChatThemeCatalog.CardDto))]
+internal partial class WeChatThemeJson : JsonSerializerContext;
