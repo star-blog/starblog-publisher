@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
+using StarBlogPublisher.Models;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.AI;
 using StarBlogPublisher.Services.AI;
 using StarBlogPublisher.Utils;
-using Microsoft.Extensions.AI;
 
 namespace StarBlogPublisher.Services.Application;
 
@@ -138,6 +140,44 @@ public class AiApplicationService {
         return sb.ToString();
     }
 
+    public async Task<string[]> SuggestArticleTitlesAsync(string title, string content, string keywords, TitleOptimizationTemplate template) {
+        var prompt = PromptBuilder.Create(PromptTemplates.TitleSuggestions)
+            .AddParameter("direction", template.Description)
+            .AddParameter("title", title)
+            .AddParameter("keywords", keywords)
+            .AddParameter("content", content)
+            .Build();
+        var response = new StringBuilder();
+        await foreach (var update in _aiService.GenerateTextStreamAsync(prompt)) {
+            response.Append(update.Text);
+        }
+
+        // Some chat models wrap the requested array in a Markdown fence.
+        var output = response.ToString();
+        var start = output.IndexOf('[');
+        var end = output.LastIndexOf(']');
+        const string error = "AI 没有返回可用的新标题，请重试。";
+        if (start < 0 || end <= start) throw new InvalidOperationException(error);
+        try {
+            var items = JsonSerializer.Deserialize<string?[]>(output[start..(end + 1)]);
+            var titles = (items ?? []).Select(CleanTitle)
+                .Where(t => t.Length > 0 && !t.Equals(title.Trim(), StringComparison.OrdinalIgnoreCase))
+                .Distinct(StringComparer.OrdinalIgnoreCase).Take(3).ToArray();
+            return titles.Length > 0 ? titles : throw new InvalidOperationException(error);
+        }
+        catch (JsonException ex) {
+            throw new InvalidOperationException(error, ex);
+        }
+    }
+
+    private static string CleanTitle(string? value) {
+        var title = value?.Trim() ?? "";
+        if (title is ['《', .., '》'] or ['“', .., '”'] or ['"', .., '"']) {
+            title = title[1..^1].Trim();
+        }
+        return title.Contains('\n') || title.Contains('\r') || title.StartsWith("```") ? "" : title;
+    }
+
     /// <summary>
     /// 润色标题（流式）
     /// </summary>
@@ -168,8 +208,8 @@ public class AiApplicationService {
         await foreach (var chunk in RefineTitleStreamAsync(title, content, keywords, templateKey)) {
             sb.Append(chunk);
         }
-        var result = sb.ToString().Trim('《', '》', '"', '"', '"', '\n');
-        return result;
+        var result = CleanTitle(sb.ToString());
+        return result.Length > 0 ? result : throw new InvalidOperationException("AI 未返回单行标题，请重试。");
     }
 
     /// <summary>

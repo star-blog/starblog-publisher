@@ -58,6 +58,11 @@ public partial class PublishViewModel : PageViewModelBase {
     [ObservableProperty] private string _articleSlug = string.Empty;
     [ObservableProperty] private string _articleKeywords = string.Empty;
     [ObservableProperty] private bool _isRefiningTitle;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasTitleSuggestions))]
+    private string[] _titleSuggestions = [];
+    public bool HasTitleSuggestions => TitleSuggestions.Length > 0;
+    private int _titleInputRevision;
+
     [ObservableProperty] private bool _isAIEnabled;
     [ObservableProperty] private ObservableCollection<TitleOptimizationTemplate> _titleOptimizationTemplates = new();
     [ObservableProperty] private TitleOptimizationTemplate? _selectedTitleOptimizationTemplate;
@@ -246,7 +251,7 @@ public partial class PublishViewModel : PageViewModelBase {
 
     partial void OnEditorShowLineNumbersChanged(bool value) => PersistEditorPreferences();
 
-    partial void OnArticleTitleChanged(string value) => NotifyDocumentState();
+    partial void OnArticleTitleChanged(string value) { InvalidateTitleSuggestions(); NotifyDocumentState(); }
 
     partial void OnIsLoadingDocumentChanged(bool value) => NotifyWorkspaceBusy();
 
@@ -261,6 +266,7 @@ public partial class PublishViewModel : PageViewModelBase {
     }
 
     partial void OnArticleContentChanged(string value) {
+        InvalidateTitleSuggestions();
         UpdateOutline();
         OnPropertyChanged(nameof(OutlineText));
         UpdateDocumentStats();
@@ -268,7 +274,7 @@ public partial class PublishViewModel : PageViewModelBase {
         RefreshPreview();
     }
 
-    partial void OnArticleKeywordsChanged(string value) { SyncKeywordItems(); NotifyDocumentState(); }
+    partial void OnArticleKeywordsChanged(string value) { InvalidateTitleSuggestions(); SyncKeywordItems(); NotifyDocumentState(); }
 
     partial void OnCategoriesChanged(ObservableCollection<Category> value) {
         RefreshFilteredCategories();
@@ -755,6 +761,21 @@ public partial class PublishViewModel : PageViewModelBase {
         }
     }
 
+    private void InvalidateTitleSuggestions() {
+        _titleInputRevision++;
+        TitleSuggestions = [];
+    }
+
+    [RelayCommand]
+    private void ApplyTitleSuggestion(string title) {
+        if (!TitleSuggestions.Contains(title)) return;
+        ArticleTitle = title;
+        StatusMessage = "已采用候选标题";
+    }
+
+    [RelayCommand]
+    private void DismissTitleSuggestions() => TitleSuggestions = [];
+
     [RelayCommand]
     private async Task RefineTitleWithTemplate(string? templateKey) {
         if (!string.IsNullOrWhiteSpace(templateKey)) {
@@ -784,7 +805,7 @@ public partial class PublishViewModel : PageViewModelBase {
                 StatusMessage = "文章或简介已修改，已保留当前简介";
                 return;
             }
-
+            ArticleDescription = summary;
             StatusMessage = "AI已重新生成文章简介";
         }
         catch (Exception ex) {
@@ -802,28 +823,31 @@ public partial class PublishViewModel : PageViewModelBase {
 
     [RelayCommand]
     private async Task RefineTitleWithAI() {
-        if (!_aiService.IsEnabled || string.IsNullOrEmpty(ArticleContent) || string.IsNullOrEmpty(ArticleTitle)) {
-            StatusMessage = "无法润色标题：AI功能未启用或文章内容/标题为空";
+        if (IsRefiningTitle) return;
+        if (!_aiService.IsEnabled || string.IsNullOrWhiteSpace(ArticleContent)) {
+            StatusMessage = "无法生成标题：AI 未启用或正文为空";
             return;
         }
-            ArticleDescription = summary;
+
         if (SelectedTitleOptimizationTemplate == null) {
             StatusMessage = "请选择标题优化模板";
             return;
         }
 
         IsRefiningTitle = true;
-        StatusMessage = $"正在使用AI润色文章标题（{SelectedTitleOptimizationTemplate.Name}）...";
+        TitleSuggestions = [];
+        var revision = _titleInputRevision;
+        StatusMessage = $"正在生成候选标题（{SelectedTitleOptimizationTemplate.Name}）...";
         try {
-            var sb = new StringBuilder();
-            await foreach (var chunk in _aiService.RefineTitleStreamAsync(
-                               ArticleTitle, ArticleContent, ArticleKeywords, SelectedTitleOptimizationTemplate.Key)) {
-                sb.Append(chunk);
-                ArticleTitle = sb.ToString();
+            var suggestions = await _aiService.SuggestArticleTitlesAsync(
+                ArticleTitle, ArticleContent, ArticleKeywords, SelectedTitleOptimizationTemplate);
+            if (revision != _titleInputRevision) {
+                StatusMessage = "文章已修改，请重新生成候选标题";
+                return;
             }
-
-            ArticleTitle = ArticleTitle.Trim('《', '》', '"', '"', '"', '\n');
-            StatusMessage = "AI已润色文章标题";
+            IsBasicPropertiesExpanded = true;
+            TitleSuggestions = suggestions;
+            StatusMessage = "点击候选标题即可采用";
         }
         catch (Exception ex) {
             StatusMessage = $"AI润色标题失败: {ex.Message}";

@@ -20,6 +20,27 @@ public class ArticleWorkspaceViewModelTests : IDisposable {
     }
 
     [Fact]
+    public void TitleSuggestions_RequireExplicitChoiceAndExpireOnEdit() {
+        var document = CreateShell().Workspace.CurrentDocument;
+        document.ArticleTitle = "原标题";
+        document.TitleSuggestions = ["候选一", "候选二"];
+        document.DismissTitleSuggestionsCommand.Execute(null);
+        document.ArticleTitle.Should().Be("原标题");
+        document.TitleSuggestions.Should().BeEmpty();
+
+        document.TitleSuggestions = ["候选一", "候选二"];
+        document.ApplyTitleSuggestionCommand.Execute("候选二");
+        document.ArticleTitle.Should().Be("候选二");
+        document.TitleSuggestions.Should().BeEmpty();
+
+        document.TitleSuggestions = ["过期标题"];
+        document.ArticleContent = "改过的正文";
+        document.ApplyTitleSuggestionCommand.Execute("过期标题");
+        document.ArticleTitle.Should().Be("候选二");
+        document.TitleSuggestions.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task FrontMatter_IsHiddenFromPreviewAndOutline_WhileSourcePositionsArePreserved() {
         const string markdown = "---\r\ntypora-copy-images-to: ${filename}.assets\r\n---\r\n\r\n## 前言\r\n\r\n正文";
         var workspace = CreateShell().Workspace;

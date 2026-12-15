@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using StarBlogPublisher.Models;
 
 namespace StarBlogPublisher.Utils;
@@ -61,177 +61,35 @@ public static partial class PromptTemplates {
 
     #endregion
 
-    #region 标题优化
-
-    /// <summary>
-    /// 基于心理触发器的标题优化提示词模板
-    /// </summary>
-    public const string TitleOptimization =
-        """
-        你是一位资深的内容营销专家，擅长运用心理学原理创作高转化率标题。
-
-        ## 分析步骤
-        1. **识别文章类型**：教程/经验分享/问题解决/技术分析/工具推荐
-        2. **提取核心价值**：读者能获得什么具体收益
-        3. **找出痛点**：解决了什么问题或满足了什么需求
-
-        ## 优化策略
-        根据文章类型选择合适的心理触发器：
-        - **好奇心**："为什么..."、"如何..."、"背后的秘密"
-        - **紧迫感**："2024年必须..."、"趋势变化"
-        - **实用性**："实战指南"、"完整攻略"、"踩坑记录"
-        - **权威性**："深度解析"、"专业视角"、"技术内幕"
-        - **对比性**："A vs B"、"新旧对比"、"优劣分析"
-
-        ## 输出要求
-        - 长度：15-25个汉字
-        - 必须包含核心关键词
-        - 语言简洁有力，避免空洞修饰词
-        - 确保标题与内容高度匹配
-        - 只输出最终标题，无需解释
-
+    // 保留原有模板键，兼容调用方和发布页菜单。
+    private const string TitleInput = """
         原标题：{{title}}
-        关键词：{{keywords}}
-        内容摘要：{{content}}
-
-        优化后的标题：
+        关键词（仅供参考）：{{keywords}}
+        Markdown 正文：
+        {{content}}
         """;
 
-    /// <summary>
-    /// 多维度标题优化与评估提示词模板
-    /// </summary>
-    public const string TitleOptimizationWithReasoning =
-        """
-        你是一位经验丰富的内容策略师，擅长从多个维度分析和优化文章标题。
+    private const string TitleTask = BlogVoice + "\n" + TitleGuide + "\n" +
+        "没有正文时只根据原标题改写。\n";
+    private const string Clear = "更清楚：点明谁在什么情况下遇到什么问题，或具体做了什么。";
+    private const string Search = "更适合检索：把读者会搜索的产品名、错误信息或操作放在显眼位置，保留原拼写。";
+    private const string Short = "更短：删掉背景和重复修饰，尽量短于原标题，保留能区分文章的细节。";
+    private const string SingleTitle = "\n只输出一行标题，不加引号、编号、分析或说明。\n" + TitleInput;
 
-        ## 任务流程
+    public const string TitleOptimization = TitleTask + Clear + SingleTitle;
+    public const string TitleOptimizationWithReasoning = TitleTask + Search + SingleTitle;
+    public const string TitleOptimizationScenario = TitleTask + Short + SingleTitle;
 
-        ### 第一步：内容分析
-        - 文章类型：技术教程/经验总结/工具评测/问题解决/行业分析
-        - 目标受众：初学者/进阶用户/专业开发者
-        - 核心价值：读者的具体收获
-        - 关键痛点：解决的主要问题
+    public const string TitleSuggestions = TitleTask +
+        "给出三个不同的候选标题，优先满足这个要求：{{direction}}\n" +
+        "可从现象、做法、作者的选择等不同角度切入，避免只换同义词。不要重复原标题，材料有限时可以少给。\n" +
+        "只输出 JSON 字符串数组，每项是一行纯标题，不附编号、标签、分析或 Markdown。\n" + TitleInput;
 
-        ### 第二步：生成候选标题
-        基于不同心理触发器创作5个标题：
-        1. **问题导向型**：直击痛点，提出疑问
-        2. **解决方案型**：强调实用性和可操作性
-        3. **对比分析型**：突出差异和选择
-        4. **经验分享型**：强调实战和踩坑
-        5. **趋势洞察型**：体现前瞻性和专业度
-
-        ### 第三步：多维度评分
-        为每个标题评分（1-10分）：
-        - **吸引力**：是否激发点击欲望
-        - **准确性**：是否准确反映内容
-        - **SEO价值**：关键词覆盖和搜索友好度
-        - **差异化**：与同类内容的区分度
-
-        ### 第四步：输出格式
-        ```
-        【分析结果】
-        文章类型：[类型]
-        目标受众：[受众]
-        核心价值：[价值点]
-
-        【候选标题】
-        1. [问题导向型标题] - 总分：XX
-        2. [解决方案型标题] - 总分：XX
-        3. [对比分析型标题] - 总分：XX
-        4. [经验分享型标题] - 总分：XX
-        5. [趋势洞察型标题] - 总分：XX
-
-        【推荐标题】
-        [得分最高的标题]
-        ```
-
-        原标题：{{title}}
-        关键词：{{keywords}}
-        内容摘要：{{content}}
-
-        请按照上述流程进行分析和优化：
-        """;
-
-    /// <summary>
-    /// 场景化标题优化提示词模板
-    /// </summary>
-    public const string TitleOptimizationScenario =
-        """
-        你是一位精通用户心理的标题优化专家，能够根据不同场景定制最有效的标题策略。
-
-        ## 场景识别与策略
-
-        **技术教程类**
-        - 突出学习成果："从零到一"、"完全指南"、"实战教程"
-        - 强调难度适中："新手友好"、"入门必看"、"进阶技巧"
-        - 体现时效性："2024最新"、"最佳实践"
-
-        **问题解决类**
-        - 直击痛点："解决XX问题"、"踩坑指南"、"常见错误"
-        - 提供方案："完美解决方案"、"终极修复"、"一招搞定"
-        - 节省时间："快速解决"、"高效方法"
-
-        **工具推荐类**
-        - 突出价值："神器推荐"、"效率工具"、"必备利器"
-        - 对比优势："最佳选择"、"深度对比"、"全面评测"
-        - 实用导向："实用工具"、"开发利器"
-
-        **经验分享类**
-        - 个人视角："我的XX经历"、"实战心得"、"踩坑总结"
-        - 价值传递："宝贵经验"、"避坑指南"、"成长感悟"
-        - 真实感受："真实体验"、"深度思考"
-
-        **技术分析类**
-        - 专业深度："深度解析"、"技术内幕"、"原理剖析"
-        - 前瞻性："趋势分析"、"未来展望"、"技术演进"
-        - 权威性："专业解读"、"技术洞察"
-
-        ## 优化原则
-        1. **精准定位**：根据内容类型选择最合适的心理触发器
-        2. **关键词融合**：自然融入核心关键词，避免生硬堆砌
-        3. **情感共鸣**：触发读者的好奇心、紧迫感或获得感
-        4. **简洁有力**：15-25字，表达清晰，朗朗上口
-        5. **差异化**：避免同质化，突出独特价值
-
-        原标题：{{title}}
-        关键词：{{keywords}}
-        内容摘要：{{content}}
-
-        请分析文章场景并输出优化标题：
-        """;
-
-    /// <summary>
-    /// 获取所有可用的标题优化模板
-    /// </summary>
-    public static List<TitleOptimizationTemplate> TitleOptimizationTemplates { get; } = new()
-    {
-        new TitleOptimizationTemplate
-        {
-            Key = "Basic",
-            Name = "基础优化",
-            Description = "基于心理触发器的标题优化，适合大多数文章类型",
-            Template = TitleOptimization,
-            IsDefault = true
-        },
-        new TitleOptimizationTemplate
-        {
-            Key = "WithReasoning",
-            Name = "多维度分析",
-            Description = "提供详细的分析过程和多个候选标题，适合需要深度优化的文章",
-            Template = TitleOptimizationWithReasoning,
-            IsDefault = false
-        },
-        new TitleOptimizationTemplate
-        {
-            Key = "Scenario",
-            Name = "场景化优化",
-            Description = "根据不同文章场景定制优化策略，适合特定类型的技术文章",
-            Template = TitleOptimizationScenario,
-            IsDefault = false
-        }
-    };
-
-    #endregion
+    public static List<TitleOptimizationTemplate> TitleOptimizationTemplates { get; } = [
+        new() { Key = "Basic", Name = "更清楚", Description = Clear, Template = TitleOptimization, IsDefault = true },
+        new() { Key = "WithReasoning", Name = "更适合检索", Description = Search, Template = TitleOptimizationWithReasoning },
+        new() { Key = "Scenario", Name = "更短", Description = Short, Template = TitleOptimizationScenario }
+    ];
 
     #region URL Slug 生成
 

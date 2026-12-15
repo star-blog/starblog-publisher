@@ -102,6 +102,37 @@ public class AiApplicationServiceAsyncTests {
     }
 
     [Fact]
+    public async Task SuggestArticleTitles_HandlesFencesAndKeepsOnlyDistinctNewSingleLines() {
+        SetupStreamingResponse("""
+            ```json
+            ["原标题", " 《蓝牙耳机一开麦就变糊》 ", "蓝牙耳机一开麦就变糊", null, "分析\n标题", "Windows 的 HFP 模式"]
+            ```
+            """);
+        var result = await _service.SuggestArticleTitlesAsync("原标题", "正文", "HFP",
+            PromptTemplates.TitleOptimizationTemplates.Single(t => t.IsDefault));
+
+        result.Should().Equal("蓝牙耳机一开麦就变糊", "Windows 的 HFP 模式");
+    }
+
+    [Theory]
+    [InlineData("【分析结果】\n推荐标题")]
+    [InlineData("[坏数据]")]
+    [InlineData("[\"原标题\", \" \"]")]
+    public async Task SuggestArticleTitles_RejectsUnusableOutput(string output) {
+        SetupStreamingResponse(output);
+        var act = () => _service.SuggestArticleTitlesAsync("原标题", "正文", "",
+            PromptTemplates.TitleOptimizationTemplates.First());
+        await act.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Fact]
+    public async Task RefineTitleAsync_RejectsAnalysisInsteadOfSavingItAsTitle() {
+        SetupStreamingResponse("【分析结果】\n【推荐标题】\n标题");
+        var act = () => _service.RefineTitleAsync("原标题", "正文");
+        await act.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Fact]
     public async Task RefineTitleAsync_ReturnsTrimmedTitle() {
         SetupStreamingResponse("《Refined Title》");
 

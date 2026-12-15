@@ -116,7 +116,7 @@
                                 Classes="Transparent InspectorTool"
                                 IsVisible="{Binding IsAIEnabled}"
                                 IsEnabled="{Binding !IsRefiningTitle}"
-                                ToolTip.Tip="优化标题">
+                                ToolTip.Tip="生成候选标题">
                             <fi:FluentIcon Icon="Sparkle" IconVariant="Regular" FontSize="16" />
                             <Button.Flyout>
                                 <MenuFlyout>
@@ -129,12 +129,32 @@
                                     <MenuItem Header="更短"
                                               Command="{Binding RefineTitleWithTemplateCommand}"
                                               CommandParameter="Scenario" />
-                                    <MenuItem Header="恢复原文" Command="{Binding ResetTitleCommand}" />
+                                    <MenuItem Header="恢复为文件名" Command="{Binding ResetTitleCommand}" />
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>
                     </Grid>
                     <TextBox Classes="InspectorInput" Text="{Binding ArticleTitle}" PlaceholderText="文章标题" />
+                    <TextBlock IsVisible="{Binding IsRefiningTitle}" Text="正在生成候选标题…" FontSize="12" />
+                    <StackPanel IsVisible="{Binding HasTitleSuggestions}" Spacing="4">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="点击采用候选标题" Classes="InspectorLabel" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Content="取消" Classes="InspectorAction"
+                                    Command="{Binding DismissTitleSuggestionsCommand}" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding TitleSuggestions}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="sys:String">
+                                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                            Margin="0,2" Padding="8,6"
+                                            Command="{Binding #InspectorRoot.((vm:PublishViewModel)DataContext).ApplyTitleSuggestionCommand}"
+                                            CommandParameter="{Binding}">
+                                        <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
                 </StackPanel>
 
                 <StackPanel Spacing="4">
