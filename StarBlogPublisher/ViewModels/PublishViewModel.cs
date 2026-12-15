@@ -775,10 +775,14 @@ public partial class PublishViewModel : PageViewModelBase {
 
         StatusMessage = "正在使用AI重新生成文章简介...";
         try {
-            var sb = new StringBuilder();
-            await foreach (var chunk in _aiService.GenerateSummaryStreamAsync(ArticleTitle, ArticleContent)) {
-                sb.Append(chunk);
-                ArticleDescription = sb.ToString();
+            var original = ArticleDescription;
+            var title = ArticleTitle;
+            var content = ArticleContent;
+            var summary = (await _aiService.GenerateSummaryAsync(title, content)).Trim();
+            if (summary.Length == 0) throw new InvalidOperationException("AI 返回了空简介");
+            if (original != ArticleDescription || title != ArticleTitle || content != ArticleContent) {
+                StatusMessage = "文章或简介已修改，已保留当前简介";
+                return;
             }
 
             StatusMessage = "AI已重新生成文章简介";
@@ -802,7 +806,7 @@ public partial class PublishViewModel : PageViewModelBase {
             StatusMessage = "无法润色标题：AI功能未启用或文章内容/标题为空";
             return;
         }
-
+            ArticleDescription = summary;
         if (SelectedTitleOptimizationTemplate == null) {
             StatusMessage = "请选择标题优化模板";
             return;

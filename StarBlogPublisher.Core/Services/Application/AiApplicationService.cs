@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using StarBlogPublisher.Services.AI;
 using StarBlogPublisher.Utils;
+using Microsoft.Extensions.AI;
 
 namespace StarBlogPublisher.Services.Application;
 
@@ -112,12 +113,14 @@ public class AiApplicationService {
     /// </summary>
     public async IAsyncEnumerable<string> GenerateSummaryStreamAsync(string title, string content) {
         var prompt = PromptBuilder
-            .Create(PromptTemplates.ArticleDescriptionTechnical)
+            .Create(PromptTemplates.SummaryInput)
             .AddParameter("title", title)
             .AddParameter("content", content)
             .Build();
 
-        await foreach (var update in _aiService.GenerateTextStreamAsync(prompt)) {
+        await foreach (var update in _aiService.GenerateChatReplyStreamAsync(
+                           new ChatMessage(ChatRole.System, PromptTemplates.SummaryInstructions),
+                           new ChatMessage(ChatRole.User, prompt))) {
             if (!string.IsNullOrEmpty(update.Text)) {
                 yield return update.Text;
             }
