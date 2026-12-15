@@ -1,10 +1,33 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using StarBlogPublisher.Models;
 
 namespace StarBlogPublisher.Utils;
 
 internal static class CategoryTreeHelper {
+    public static string SelectionText(IEnumerable<Category>? categories, Category? selected, string placeholder) {
+        if (selected == null) return placeholder;
+        var path = FindPath(categories, selected.Id);
+        return path.Count == 0 ? selected.DisplayName : string.Join(" / ", path.Select(c => c.DisplayName));
+    }
+
+    public static IReadOnlyList<Category> FindPath(IEnumerable<Category>? categories, int id) {
+        var path = new List<Category>();
+        Visit(categories);
+        return path;
+
+        bool Visit(IEnumerable<Category>? nodes) {
+            if (nodes == null) return false;
+            foreach (var node in nodes) {
+                path.Add(node);
+                if (node.Id == id || Visit(node.Nodes)) return true;
+                path.RemoveAt(path.Count - 1);
+            }
+            return false;
+        }
+    }
+
     public static List<Category> Filter(IEnumerable<Category>? categories, string query) {
         var result = new List<Category>();
         if (categories == null) return result;

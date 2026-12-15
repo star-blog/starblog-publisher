@@ -50,7 +50,7 @@ public partial class CategoryPicker : UserControl {
 
     public CategoryPicker() {
         InitializeComponent();
-        CategoryTree.Loaded += (_, _) => ExpandMatchingBranches();
+        CategoryTree.Loaded += (_, _) => Dispatcher.UIThread.Post(RevealSelection, DispatcherPriority.Loaded);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
@@ -64,6 +64,8 @@ public partial class CategoryPicker : UserControl {
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) {
         base.OnAttachedToVisualTree(e);
+        if (SelectedCategory != null && !string.IsNullOrEmpty(CategorySearchText))
+            SetCurrentValue(CategorySearchTextProperty, string.Empty);
         ObserveCategories();
         RefreshTree();
     }
@@ -85,7 +87,7 @@ public partial class CategoryPicker : UserControl {
     private void RefreshTree() {
         FilteredCategories = string.IsNullOrWhiteSpace(CategorySearchText) ? Categories
             : CategoryTreeHelper.Filter(Categories, CategorySearchText.Trim());
-        Dispatcher.UIThread.Post(ExpandMatchingBranches, DispatcherPriority.Loaded);
+        if (IsLoaded) Dispatcher.UIThread.Post(RevealSelection, DispatcherPriority.Loaded);
     }
 
     private void OnCategoryClicked(object? sender, RoutedEventArgs e) {
@@ -94,8 +96,25 @@ public partial class CategoryPicker : UserControl {
         }
     }
 
-    private void ExpandMatchingBranches() {
-        if (!string.IsNullOrWhiteSpace(CategorySearchText)) ExpandContainers(CategoryTree);
+    private void RevealSelection() {
+        if (!CategoryTree.IsLoaded) return;
+        if (!string.IsNullOrWhiteSpace(CategorySearchText)) {
+            ExpandContainers(CategoryTree);
+            return;
+        }
+        if (SelectedCategory == null) return;
+        var path = CategoryTreeHelper.FindPath(Categories, SelectedCategory.Id);
+        ItemsControl parent = CategoryTree;
+        for (var i = 0; i < path.Count; i++) {
+            if (parent.ContainerFromItem(path[i]) is not TreeViewItem item) return;
+            if (i == path.Count - 1) {
+                item.BringIntoView();
+                return;
+            }
+            item.IsExpanded = true;
+            item.UpdateLayout();
+            parent = item;
+        }
     }
 
     private static void ExpandContainers(ItemsControl itemsControl) {

@@ -147,7 +147,7 @@ public partial class PublishViewModel : PageViewModelBase {
         : new GridLength(0);
     public bool IsPublishReady => CanPublish;
     public bool HasSelectedCategory => SelectedCategory != null;
-    public string CategorySelectionText => SelectedCategory?.Text ?? "选择文章分类";
+    public string CategorySelectionText => CategoryTreeHelper.SelectionText(Categories, SelectedCategory, "选择文章分类");
     public string CategorySelectionHint => SelectedCategory == null
         ? "发布前请选择一个分类"
         : "已选择，点击可更改分类";
@@ -270,7 +270,10 @@ public partial class PublishViewModel : PageViewModelBase {
 
     partial void OnArticleKeywordsChanged(string value) { SyncKeywordItems(); NotifyDocumentState(); }
 
-    partial void OnCategoriesChanged(ObservableCollection<Category> value) => RefreshFilteredCategories();
+    partial void OnCategoriesChanged(ObservableCollection<Category> value) {
+        RefreshFilteredCategories();
+        OnPropertyChanged(nameof(CategorySelectionText));
+    }
 
     partial void OnCategorySearchTextChanged(string value) => RefreshFilteredCategories();
 

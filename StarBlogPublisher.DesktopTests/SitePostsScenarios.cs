@@ -40,7 +40,8 @@ internal sealed partial class WorkspaceScenarios {
             throw new Exception("Empty state overlays populated rows");
         await CheckSiteLayout("site-posts-list");
         var childCategory = new Category { Id = 2, Text = "工程实践" };
-        var category = new Category { Id = 1, Text = "开发笔记", Nodes = [childCategory] };
+        var category = new Category { Id = 1, Text = "开发笔记",
+            Nodes = [.. Enumerable.Range(3, 20).Select(i => new Category { Id = i, Text = $"分类 {i}" }), childCategory] };
         library.HasLoaded = false; // Exercise selection bindings without requesting the real site.
         library.CategoryFilters.Add(category);
         await CheckCategoryPicker(listView.FindControl<Button>("CategoryFilterButton")!, category, childCategory,
@@ -93,11 +94,15 @@ internal sealed partial class WorkspaceScenarios {
         var localPath = Path.Combine(output, "category-picker.md");
         await File.WriteAllTextAsync(localPath, "# 分类选择验证\n\n共享分类树。");
         await shell.Workspace.OpenPathAsync(localPath);
-        shell.PublishPage.Categories = new System.Collections.ObjectModel.ObservableCollection<Category> { category };
+        var year = new Category { Id = 2026, Text = "2026" };
+        var essays = new Category { Id = 30, Text = "随笔",
+            Nodes = [.. Enumerable.Range(2022, 4).Select(i => new Category { Id = i, Text = i.ToString() }), year] };
+        shell.PublishPage.Categories = [new Category { Id = 31, Text = "计算机基础" }, essays,
+            new Category { Id = 32, Text = "开箱评测" }, category];
         shell.PublishPage.IsLoggedIn = true;
         await Task.Delay(150);
         var inspector = window.GetVisualDescendants().OfType<ArticleInspectorView>().First();
-        await CheckCategoryPicker(inspector.FindControl<Button>("WorkspaceCategoryButton")!, category, childCategory,
+        await CheckCategoryPicker(inspector.FindControl<Button>("WorkspaceCategoryButton")!, essays, year,
             chosen => {
                 if (!ReferenceEquals(shell.PublishPage.SelectedCategory, chosen)) throw new Exception("Shared tree broke workspace category selection");
             }, "workspace-category", showManagementActions: true);
@@ -180,6 +185,18 @@ internal sealed partial class WorkspaceScenarios {
         using var bitmap = new RenderTargetBitmap(new PixelSize((int)picker.Bounds.Width, (int)picker.Bounds.Height));
         bitmap.Render(picker);
         bitmap.Save(Path.Combine(output, name + ".png"), PngBitmapEncoderOptions.Default);
+        flyout.Hide();
+        await Task.Delay(100);
+        if (!button.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == $"{parent.DisplayName} / {child.DisplayName}"))
+            throw new Exception($"{name} did not show the category path");
+        flyout.ShowAt(button);
+        await Task.Delay(200);
+        var branch = tree.ContainerFromItem(parent) as TreeViewItem;
+        var row = branch?.ContainerFromItem(child) as TreeViewItem;
+        var choice = row?.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Classes.Contains("CategoryPickerItem"));
+        if (branch?.IsExpanded != true || row?.IsSelected != true || choice == null ||
+            choice.TranslatePoint(default, tree) is not { } point || point.Y < 0 || point.Y + choice.Bounds.Height > tree.Bounds.Height + 1)
+            throw new Exception($"{name} expanded={branch?.IsExpanded}, selected={row?.IsSelected}, position={row?.TranslatePoint(default, tree)}, bounds={tree.Bounds}, search={picker.CategorySearchText}");
         flyout.Hide();
         await Task.Delay(100);
     }
