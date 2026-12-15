@@ -192,6 +192,10 @@ internal sealed partial class WorkspaceScenarios {
         flyout.ShowAt(button);
         await Task.Delay(200);
         var branch = tree.ContainerFromItem(parent) as TreeViewItem;
+        var panel = picker.FindAncestorOfType<FlyoutPresenter>()!;
+        using var panelBitmap = new RenderTargetBitmap(new PixelSize((int)panel.Bounds.Width, (int)panel.Bounds.Height));
+        panelBitmap.Render(panel);
+        panelBitmap.Save(Path.Combine(output, name + "-open.png"), PngBitmapEncoderOptions.Default);
         var row = branch?.ContainerFromItem(child) as TreeViewItem;
         var choice = row?.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Classes.Contains("CategoryPickerItem"));
         if (branch?.IsExpanded != true || row?.IsSelected != true || choice == null ||

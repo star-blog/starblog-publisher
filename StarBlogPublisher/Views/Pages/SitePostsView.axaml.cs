@@ -62,8 +62,7 @@ public partial class SitePostsView : UserControl {
         var picker = new CategoryPicker {
             SelectedCategory = CategoryTreeHelper.FindById(vm.MoveCategories, post.CategoryId),
             RefreshCommand = vm.LoadFiltersCommand,
-            ShowManagementActions = false,
-            SelectionDescription = "选择要移入的分类"
+            ShowManagementActions = false
         };
         using var categoriesBinding = picker.Bind(CategoryPicker.CategoriesProperty,
             new Binding(nameof(vm.MoveCategories)) { Source = vm });

@@ -85,7 +85,7 @@
                                                 <fi:FluentIcon Grid.Column="1" Icon="ChevronDown" IconVariant="Regular" FontSize="14" VerticalAlignment="Center"
                                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                             </Grid>
-                                            <Button.Flyout><Flyout Placement="BottomEdgeAlignedLeft">
+                                            <Button.Flyout><Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="CategoryFlyout">
                                                 <controls:CategoryPicker Categories="{Binding Categories}" SelectedCategory="{Binding SelectedCategory, Mode=TwoWay}"
                                                                          RefreshCommand="{Binding LoadCategoriesCommand}" IsRefreshing="{Binding IsRefreshingCategories}"
                                                                          ShowManagementActions="False" />

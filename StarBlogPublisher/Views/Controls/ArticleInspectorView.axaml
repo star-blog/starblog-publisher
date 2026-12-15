@@ -160,7 +160,7 @@
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         </Grid>
                         <Button.Flyout>
-                            <Flyout Placement="BottomEdgeAlignedLeft">
+                            <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="CategoryFlyout">
                                 <controls:CategoryPicker Categories="{Binding Categories}"
                                                          SelectedCategory="{Binding SelectedCategory, Mode=TwoWay}"
                                                          CategorySearchText="{Binding CategorySearchText, Mode=TwoWay}"
