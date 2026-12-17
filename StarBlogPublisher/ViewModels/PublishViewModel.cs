@@ -590,11 +590,11 @@ public partial class PublishViewModel : PageViewModelBase {
                 if (Result != null) {
                     OpenStackPage(Result, "发布结果");
                 }
-                GuiHost.ToastSuccess("发布完成", result.Post.Title ?? ArticleTitle);
+                GuiHost.ToastSuccess("发布完成", result.Post.Title ?? ArticleTitle, notifyWhenBackgrounded: true);
             }
             else {
                 StatusMessage = result.ErrorMessage ?? "发布失败";
-                GuiHost.ToastError("发布失败", result.ErrorMessage ?? "发布失败");
+                GuiHost.ToastError("发布失败", result.ErrorMessage ?? "发布失败", notifyWhenBackgrounded: true);
             }
         }
         finally {

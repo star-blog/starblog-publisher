@@ -22,6 +22,7 @@
 
     <ItemGroup>
         <RdXmlFile Include="rd.xml" />
+        <InternalsVisibleTo Include="StarBlogPublisher.Tests" />
     </ItemGroup>
 
     <ItemGroup>

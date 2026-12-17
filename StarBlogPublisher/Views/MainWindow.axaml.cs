@@ -40,7 +40,10 @@ public partial class MainWindow : FAAppWindow {
             GuiHost.SetFeedbackBar(FeedbackBar);
             SyncTitleBarMetrics();
         };
-        Closed += (_, _) => _material.Dispose();
+        Closed += (_, _) => {
+            _material.Dispose();
+            SystemNotificationService.Shutdown();
+        };
         LayoutUpdated += (_, _) => SyncTitleBarMetrics();
         Closing += OnClosing;
         AddHandler(KeyDownEvent, OnWorkspaceKeyDown, RoutingStrategies.Tunnel);

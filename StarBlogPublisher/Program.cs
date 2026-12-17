@@ -14,6 +14,7 @@ sealed class Program {
     [STAThread]
     public static void Main(string[] args) {
         StartupLog.Mark("main_enter");
+        SystemNotificationService.Initialize();
         BuildAvaloniaApp()
             .StartWithClassicDesktopLifetime(args);
     }
