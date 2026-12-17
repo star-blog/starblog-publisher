@@ -44,16 +44,20 @@ Windows 需要 Visual Studio 的「使用 C++ 的桌面开发」工作负载。`
 | --- | ---: | ---: | ---: |
 | 图标复用（旧默认） | 79.42 MB | 34.98 MB | 273 ms |
 | 只去掉 rd.xml 的 Avalonia / Markup.Xaml / FluentAvalonia 根 | 78.62 MB | 34.64 MB | 273 ms |
-| **再去掉三项 UI `TrimmerRootAssembly`（当前默认）** | **74.00 MB** | **32.68 MB** | **200 ms** |
+| 再去掉三项 UI `TrimmerRootAssembly` | 74.00 MB | 32.68 MB | 200 ms |
+| Windows 发布去掉 Inter 字体包 | 74.00 MB | — | — |
+| **审校改为直接 `ChatClient`，去掉 MAF Workflows（当前默认）** | **70.79 MB** | **31.38 MB** | **225 ms** |
 
-exe 从 60.58 MB 降到 55.16 MB。Skia + ANGLE + HarfBuzz 仍是 18.84 MB，未变。当前默认已用实际 AOT 产物确认主窗口能打开。Markdown 预览、站点文章、设置、命令面板仍有反射绑定警告，发布前要在产物上点一遍。
+exe 从 60.58 MB 降到 51.95 MB。Skia + ANGLE + HarfBuzz 仍是 18.84 MB。当前默认已用实际 AOT 产物确认主窗口能打开。Markdown 预览、站点文章、设置、命令面板仍有反射绑定警告，发布前要在产物上点一遍。
 
 只去掉 `rd.xml` 的 UI 根几乎没瘦（−0.80 MB），因为 `FluentAvalonia` 还在 `TrimmerRootAssembly` 里。三项 UI 根一起拿掉才对上此前 74.01 MB 的记录。
 
+win-x64 Native AOT 会把 `OperatingSystem.IsWindows()` 当成常量，Inter 那条分支本来就会被消掉，所以再排除 `Avalonia.Fonts.Inter` 体积不变。条件引用仍保留，避免非 AOT 的 win-* 发布带上字体程序集，Linux/macOS 发布继续用 Inter。
+
+去掉 `Microsoft.Agents.AI.Workflows` 后，发布前审校走 `IChatClient.GetResponseAsync`。结构化输出仍需要显式引用 `Microsoft.Extensions.AI`（以前靠 Workflows 间接带上）。AI 相关单元测试 90 项通过。
+
 ## 下一步
 
-- Windows AOT 不要引用 `Avalonia.Fonts.Inter`（dll 约 1.85 MB）。`WithInterFont()` 只在非 Windows 运行，但 Native AOT 仍会编进两条分支。
-- `PublicationReviewWorkflow` 为一次 Chat 调用引入 Agents.AI.Workflows、OpenTelemetry、ML.Tokenizers、AI.Evaluation。改成直接打 `ChatClient` 可去掉这层托管代码。
 - 仍走反射、挡住关闭 STJ 反射默认的路径：微信草稿 `SerializeWeChatJson<T>`、设置导出、AI 模型列表、Refit `RestService.For<T>`。命令面板 / 站点文章移动 / Markdown 预览 WebView 仍使用 `new Binding(string)`。
 - GUI 项目里的 `ReactiveUI` 24.1.0 没有代码引用。Core 里的 `ReactiveUI.Primitives` 由 Refit 15 带入，去不掉。
 
