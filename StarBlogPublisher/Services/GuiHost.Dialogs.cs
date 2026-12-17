@@ -87,6 +87,7 @@ public static partial class GuiHost {
         visual.GetVisualAncestors().Any(ancestor => ancestor is FAContentDialog or FATaskDialog);
 
     private sealed class DialogWebViewState {
+        private static readonly IObservable<bool> HiddenWebView = new ConstantObservable<bool>(false);
         private readonly Window _owner;
         private readonly Dictionary<NativeWebView, IDisposable> _bindings = new();
         private int _count;
@@ -123,9 +124,10 @@ public static partial class GuiHost {
                     if (_bindings.ContainsKey(browser)) continue;
                     // Removing this temporary override restores the original local value or live binding,
                     // including changes it received while the dialog was open. Never write IsVisible=true.
-                    _bindings.Add(browser, browser.Bind(Visual.IsVisibleProperty, new Binding {
-                        Source = false, Mode = BindingMode.OneWay, Priority = BindingPriority.Animation
-                    }));
+                    _bindings.Add(browser, browser.Bind(
+                        Visual.IsVisibleProperty,
+                        HiddenWebView,
+                        BindingPriority.Animation));
                 }
             }
             finally { _refreshing = false; }
@@ -143,6 +145,18 @@ public static partial class GuiHost {
             DialogWindows.Remove(_owner);
             foreach (var binding in _bindings.Values) binding.Dispose();
             _bindings.Clear();
+        }
+
+        private sealed class ConstantObservable<T>(T value) : IObservable<T> {
+            public IDisposable Subscribe(IObserver<T> observer) {
+                observer.OnNext(value);
+                return Empty.Instance;
+            }
+
+            private sealed class Empty : IDisposable {
+                public static readonly Empty Instance = new();
+                public void Dispose() { }
+            }
         }
     }
 

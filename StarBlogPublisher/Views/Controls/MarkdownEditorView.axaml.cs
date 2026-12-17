@@ -4,7 +4,6 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -129,7 +128,7 @@ public partial class MarkdownEditorView : UserControl {
         _previewBrowser = new NativeWebView {
             Name = "PreviewBrowser",
         };
-        _previewBrowser.Bind(NativeWebView.SourceProperty, new Binding(nameof(IMarkdownEditorContext.PreviewUri)));
+        ApplyPreviewSource();
         _previewBrowser.NavigationCompleted += async (_, _) => {
             StartupLog.MarkFirstWebViewNavigationCompleted();
             PreviewPlaceholder.IsVisible = false;
@@ -175,6 +174,17 @@ public partial class MarkdownEditorView : UserControl {
             ScheduleRestoreEditorPosition();
             SchedulePreviewBrowserCreation();
         }
+        ApplyPreviewSource();
+    }
+
+    private void ApplyPreviewSource() {
+        if (_previewBrowser == null) return;
+        if (_viewModel?.PreviewUri is { } uri) {
+            _previewBrowser.Source = uri;
+            return;
+        }
+
+        _previewBrowser.ClearValue(NativeWebView.SourceProperty);
     }
 
     private void SaveEditorPosition() {
@@ -248,6 +258,9 @@ public partial class MarkdownEditorView : UserControl {
             or nameof(IMarkdownEditorContext.PreviewUri)
             or nameof(IMarkdownEditorContext.EditorMode)) {
             SchedulePreviewBrowserCreation();
+        }
+        if (e.PropertyName is nameof(IMarkdownEditorContext.PreviewUri) or null) {
+            ApplyPreviewSource();
         }
 
         if (e.PropertyName == nameof(IMarkdownEditorContext.EditorMode)

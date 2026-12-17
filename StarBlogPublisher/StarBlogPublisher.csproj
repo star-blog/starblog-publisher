@@ -25,8 +25,8 @@
         <UseSystemResourceKeys>true</UseSystemResourceKeys>
         <OptimizationPreference>Size</OptimizationPreference>
         <IlcFoldIdenticalMethodBodies>true</IlcFoldIdenticalMethodBodies>
-        <!-- Keep STJ reflection for a few remaining call sites (WeChat draft payloads, AI model list).
-             Startup-critical paths use source generation. Refit/Newtonsoft still need rd.xml roots. -->
+        <!-- Keep STJ reflection for MEAI GenerateStructuredAsync<T>. App JSON paths use
+             source generation. Refit/Newtonsoft still need rd.xml roots. -->
         <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
         <!-- Avalonia 12 no longer needs COM for accessibility; disable for smaller AOT. -->
         <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
@@ -66,7 +66,6 @@
         <PackageReference Include="FluentAvaloniaUI" Version="3.1.0" />
         <PackageReference Include="FluentIcons.Avalonia.Fluent" Version="2.1.339.1" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
-        <PackageReference Include="ReactiveUI" Version="24.1.0" />
         <PackageReference Include="Sdcb.WordCloud" Version="2.0.1" />
     </ItemGroup>
 </Project>

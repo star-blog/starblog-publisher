@@ -5,7 +5,6 @@ using Avalonia.Input;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
-using Avalonia.Data;
 using Avalonia.Layout;
 using AvaloniaEdit;
 using System.Threading.Tasks;
@@ -112,7 +111,12 @@ public partial class MainWindow : FAAppWindow {
             if (definition.Shortcut != null) item.InputGesture = KeyGesture.Parse(definition.Shortcut);
             if (definition.IsToggle) {
                 item.ToggleType = MenuItemToggleType.CheckBox;
-                item.Bind(MenuItem.IsCheckedProperty, new Binding(nameof(ShellCommand.IsChecked)) { Source = definition, Mode = BindingMode.OneWay });
+                item.IsChecked = definition.IsChecked;
+                definition.PropertyChanged += (_, args) => {
+                    if (args.PropertyName is nameof(ShellCommand.IsChecked) or null) {
+                        item.IsChecked = definition.IsChecked;
+                    }
+                };
             }
             group.Items.Add(item);
         }

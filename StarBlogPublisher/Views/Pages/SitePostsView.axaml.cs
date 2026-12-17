@@ -1,7 +1,6 @@
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
@@ -65,25 +64,39 @@ public partial class SitePostsView : UserControl {
             ShowManagementActions = false,
             SelectionDescription = "选择要移入的分类"
         };
-        using var categoriesBinding = picker.Bind(CategoryPicker.CategoriesProperty,
-            new Binding(nameof(vm.MoveCategories)) { Source = vm });
-        using var refreshingBinding = picker.Bind(CategoryPicker.IsRefreshingProperty,
-            new Binding(nameof(vm.IsLoadingCategories)) { Source = vm });
-        var dialog = new FAContentDialog {
-            Title = $"移动「{post.Title}」",
-            Content = picker,
-            PrimaryButtonText = "移动",
-            CloseButtonText = "取消",
-            IsPrimaryButtonEnabled = false
-        };
-        picker.PropertyChanged += (_, args) => {
-            if (args.Property == CategoryPicker.SelectedCategoryProperty) {
-                dialog.IsPrimaryButtonEnabled = picker.SelectedCategory is { Id: > 0 } category && category.Id != post.CategoryId;
+        void SyncPicker() {
+            picker.Categories = vm.MoveCategories;
+            picker.IsRefreshing = vm.IsLoadingCategories;
+        }
+        SyncPicker();
+        void OnVmPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args) {
+            if (args.PropertyName is nameof(SitePostsViewModel.MoveCategories)
+                or nameof(SitePostsViewModel.IsLoadingCategories)
+                or null) {
+                SyncPicker();
             }
-        };
+        }
+        vm.PropertyChanged += OnVmPropertyChanged;
+        try {
+            var dialog = new FAContentDialog {
+                Title = $"移动「{post.Title}」",
+                Content = picker,
+                PrimaryButtonText = "移动",
+                CloseButtonText = "取消",
+                IsPrimaryButtonEnabled = false
+            };
+            picker.PropertyChanged += (_, args) => {
+                if (args.Property == CategoryPicker.SelectedCategoryProperty) {
+                    dialog.IsPrimaryButtonEnabled = picker.SelectedCategory is { Id: > 0 } category && category.Id != post.CategoryId;
+                }
+            };
 
-        if (await GuiHost.ShowDialogAsync(dialog, owner) == FAContentDialogResult.Primary && picker.SelectedCategory is { } target) {
-            await vm.MoveToCategoryAsync(post, target);
+            if (await GuiHost.ShowDialogAsync(dialog, owner) == FAContentDialogResult.Primary && picker.SelectedCategory is { } target) {
+                await vm.MoveToCategoryAsync(post, target);
+            }
+        }
+        finally {
+            vm.PropertyChanged -= OnVmPropertyChanged;
         }
     }
 }
