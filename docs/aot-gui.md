@@ -38,10 +38,27 @@ Windows 需要 Visual Studio 的「使用 C++ 的桌面开发」工作负载。`
 | 再移除 GUI 应用程序集的整库保留 | 77.67 MB | 32.92 MB |
 | 复用图标并移除三项 UI 整库保留，保留 GUI 应用程序集 | 74.01 MB | 32.57 MB |
 
-发布默认采用图标复用方案，已用实际 AOT 产物确认公众号页空状态和侧栏的微信标志正常显示。其余裁剪方案能打开主窗口，发布前还需要覆盖 Markdown 预览、站点文章与设置等依赖运行时加载或反射的路径。
+发布默认采用图标复用，并去掉 Avalonia / FluentAvalonia / AvaloniaEdit / FluentIcons 的整库保留，只保留 GUI 应用程序集。2026-12-17 用 SDK 10.0.400 复测：
+
+| 配置 | 解压体积 | ZIP | 预热开窗 |
+| --- | ---: | ---: | ---: |
+| 图标复用（旧默认） | 79.42 MB | 34.98 MB | 273 ms |
+| 只去掉 rd.xml 的 Avalonia / Markup.Xaml / FluentAvalonia 根 | 78.62 MB | 34.64 MB | 273 ms |
+| **再去掉三项 UI `TrimmerRootAssembly`（当前默认）** | **74.00 MB** | **32.68 MB** | **200 ms** |
+
+exe 从 60.58 MB 降到 55.16 MB。Skia + ANGLE + HarfBuzz 仍是 18.84 MB，未变。当前默认已用实际 AOT 产物确认主窗口能打开。Markdown 预览、站点文章、设置、命令面板仍有反射绑定警告，发布前要在产物上点一遍。
+
+只去掉 `rd.xml` 的 UI 根几乎没瘦（−0.80 MB），因为 `FluentAvalonia` 还在 `TrimmerRootAssembly` 里。三项 UI 根一起拿掉才对上此前 74.01 MB 的记录。
+
+## 下一步
+
+- Windows AOT 不要引用 `Avalonia.Fonts.Inter`（dll 约 1.85 MB）。`WithInterFont()` 只在非 Windows 运行，但 Native AOT 仍会编进两条分支。
+- `PublicationReviewWorkflow` 为一次 Chat 调用引入 Agents.AI.Workflows、OpenTelemetry、ML.Tokenizers、AI.Evaluation。改成直接打 `ChatClient` 可去掉这层托管代码。
+- 仍走反射、挡住关闭 STJ 反射默认的路径：微信草稿 `SerializeWeChatJson<T>`、设置导出、AI 模型列表、Refit `RestService.For<T>`。命令面板 / 站点文章移动 / Markdown 预览 WebView 仍使用 `new Binding(string)`。
+- GUI 项目里的 `ReactiveUI` 24.1.0 没有代码引用。Core 里的 `ReactiveUI.Primitives` 由 Refit 15 带入，去不掉。
 
 ## AOT 兼容性
 
 - Avalonia 12.1.2 的资源解析器通过 `Assembly.GetName()` 查找程序集。对带本地化资源的程序集，invariant globalization 可能令查找失败，导致缺少 `avares://FluentAvalonia/Assets/ControlStrings.json`。同一份代码切换该选项即可复现。开启 globalization 的体积差约 0.21 MB。
 - `Program.PrimeAotAssemblies` 在主题加载前引用 UI 程序集。应用图标使用嵌入资源，`ViewLocator` 使用显式映射。
-- 工作区历史、文章属性快照和公众号主题已使用 JSON 源生成。`rd.xml` 保留 Refit、Newtonsoft.Json 和 UI 所需的反射元数据。站点文章、设置导出和公众号草稿等路径仍有裁剪或 AOT 警告，需要在发布产物上验证。
+- 工作区历史、文章属性快照和公众号主题已使用 JSON 源生成。`rd.xml` 仍整库保留 Refit 与 Newtonsoft.Json，并按类型保留 Core 的 API 模型。FluentAvalonia 只靠编译绑定和 GUI 程序集根到达。站点文章、设置导出和公众号草稿等路径仍有裁剪或 AOT 警告，需要在发布产物上验证。
