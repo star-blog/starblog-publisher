@@ -1,10 +1,8 @@
 <Directives xmlns="http://schemas.microsoft.com/netfx/2013/01/metadata">
   <Application>
-    <!-- Keep UI metadata used by XAML and runtime bindings. -->
+    <!-- Keep the GUI assembly. Avalonia / FluentAvalonia are left to the
+         trimmer; compiled bindings plus TrimmerRootAssembly cover the shell. -->
     <Assembly Name="StarBlogPublisher" Dynamic="Required All" />
-    <Assembly Name="Avalonia.Markup.Xaml" Dynamic="Required All" />
-    <Assembly Name="Avalonia" Dynamic="Required All" />
-    <Assembly Name="FluentAvalonia" Dynamic="Required All" />
 
     <Assembly Name="Refit" Dynamic="Required All" />
     <Assembly Name="Newtonsoft.Json" Dynamic="Required All" />

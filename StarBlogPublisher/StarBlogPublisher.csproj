@@ -34,10 +34,9 @@
 
     <ItemGroup>
         <RdXmlFile Include="rd.xml" />
+        <!-- Keep the GUI assembly. FluentAvalonia / AvaloniaEdit / FluentIcons
+             stay reachable from compiled XAML and explicit ViewLocator mappings. -->
         <TrimmerRootAssembly Include="StarBlogPublisher" />
-        <TrimmerRootAssembly Include="FluentAvalonia" />
-        <TrimmerRootAssembly Include="AvaloniaEdit" />
-        <TrimmerRootAssembly Include="FluentIcons.Resources.Avalonia" />
     </ItemGroup>
 
     <ItemGroup>
