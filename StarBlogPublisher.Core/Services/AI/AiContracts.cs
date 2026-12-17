@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Serialization;
 
 namespace StarBlogPublisher.Services.AI;
 
@@ -66,6 +67,17 @@ public sealed record ArticleMetadataDraft(
         };
     }
 }
+
+[JsonSourceGenerationOptions(
+    GenerationMode = JsonSourceGenerationMode.Metadata,
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    PropertyNameCaseInsensitive = true,
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
+[JsonSerializable(typeof(ArticleMetadataDraft))]
+[JsonSerializable(typeof(TitleCandidate))]
+[JsonSerializable(typeof(TitleCandidate[]))]
+[JsonSerializable(typeof(string[]))]
+internal partial class ArticleMetadataJsonContext : JsonSerializerContext;
 
 public enum PublicationReviewSeverity {
     Info,

@@ -2,11 +2,15 @@ using System;
 using System.ClientModel;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Schema;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using OpenAI;
+using StarBlogPublisher.Services.AI;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
 
 namespace StarBlogPublisher.Services;
@@ -126,19 +130,50 @@ public class AiService {
         }
     }
 
+    private static readonly ChatResponseFormat MetadataJsonFormat = CreateMetadataJsonFormat();
+
     /// <summary>
-    /// Requests a provider-enforced JSON-schema response and deserializes it into <typeparamref name="T"/>.
-    /// This is used for data that the application will write into article fields; callers must still validate it.
+    /// Requests JSON matching <see cref="ArticleMetadataDraft"/> and deserializes it with source generation.
+    /// Callers must still validate the proposal before writing it into article fields.
     /// </summary>
-    public async Task<T> GenerateStructuredAsync<T>(string prompt, CancellationToken cancellationToken = default)
-        where T : class {
+    public async Task<ArticleMetadataDraft> GenerateStructuredAsync(
+        string prompt,
+        CancellationToken cancellationToken = default) {
         try {
-            var response = await ChatClient.GetResponseAsync<T>(prompt, cancellationToken: cancellationToken);
-            return response.Result ?? throw new InvalidOperationException("AI 没有返回符合预期结构的数据。");
+            var response = await ChatClient.GetResponseAsync(
+                prompt,
+                new ChatOptions { ResponseFormat = MetadataJsonFormat },
+                cancellationToken);
+            var json = ExtractJsonObject(response.Text);
+            return JsonSerializer.Deserialize(json, ArticleMetadataJsonContext.Default.ArticleMetadataDraft)
+                   ?? throw new InvalidOperationException("AI 没有返回符合预期结构的数据。");
         }
-        catch (Exception ex) {
+        catch (Exception ex) when (ex is not OperationCanceledException) {
             throw new InvalidOperationException($"AI 结构化生成失败: {ex.Message}", ex);
         }
+    }
+
+    internal static string ExtractJsonObject(string? text) {
+        if (string.IsNullOrWhiteSpace(text)) {
+            throw new InvalidOperationException("AI 没有返回符合预期结构的数据。");
+        }
+
+        var start = text.IndexOf('{');
+        var end = text.LastIndexOf('}');
+        if (start < 0 || end <= start) {
+            throw new InvalidOperationException("AI 没有返回符合预期结构的数据。");
+        }
+
+        return text[start..(end + 1)];
+    }
+
+    private static ChatResponseFormat CreateMetadataJsonFormat() {
+        var schema = JsonSchemaExporter.GetJsonSchemaAsNode(ArticleMetadataJsonContext.Default.ArticleMetadataDraft);
+        using var document = JsonDocument.Parse(schema.ToJsonString());
+        return ChatResponseFormat.ForJsonSchema(
+            document.RootElement.Clone(),
+            "ArticleMetadataDraft",
+            "Publication metadata proposal");
     }
 
     /// <summary>

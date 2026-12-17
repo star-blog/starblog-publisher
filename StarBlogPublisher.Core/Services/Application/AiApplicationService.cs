@@ -68,7 +68,7 @@ public class AiApplicationService {
         var startedAt = DateTimeOffset.UtcNow;
         var stopwatch = Stopwatch.StartNew();
         try {
-            var draft = await _aiService.GenerateStructuredAsync<ArticleMetadataDraft>(prompt, cancellationToken);
+            var draft = await _aiService.GenerateStructuredAsync(prompt, cancellationToken);
             var normalized = draft.Normalize(CleanSlug);
             return new AiResult<ArticleMetadataDraft>(
                 normalized,

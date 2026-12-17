@@ -25,9 +25,8 @@
         <UseSystemResourceKeys>true</UseSystemResourceKeys>
         <OptimizationPreference>Size</OptimizationPreference>
         <IlcFoldIdenticalMethodBodies>true</IlcFoldIdenticalMethodBodies>
-        <!-- Keep STJ reflection for MEAI GenerateStructuredAsync<T>. App JSON paths use
-             source generation. Refit/Newtonsoft still need rd.xml roots. -->
-        <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+        <!-- App JSON and article metadata use source generation. Refit/Newtonsoft still need rd.xml roots. -->
+        <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
         <!-- Avalonia 12 no longer needs COM for accessibility; disable for smaller AOT. -->
         <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
     </PropertyGroup>
