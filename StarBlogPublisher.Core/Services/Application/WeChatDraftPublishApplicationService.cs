@@ -8,6 +8,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -36,12 +37,13 @@ public sealed class WeChatDraftPublishApplicationService {
     // non-ASCII; UnsafeRelaxedJsonEscaping keeps BMP Chinese but still encodes emoji and other
     // supplementary-plane characters as UTF-16 surrogate pairs (\uD83D\uDE02). WeChat stores
     // those escapes literally, so SerializeWeChatJson unescapes them after serialize.
-    private static readonly JsonSerializerOptions WeChatJsonOptions = new() {
+    private static readonly WeChatDraftJsonContext WeChatJson = new(new JsonSerializerOptions {
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-    };
-    private static readonly JsonSerializerOptions DraftJsonOptions = new(WeChatJsonOptions) {
+    });
+    private static readonly WeChatDraftJsonContext DraftJson = new(new JsonSerializerOptions {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
-    };
+    });
     private readonly AppSettings? _legacySettings;
     private readonly IHttpClientFactory _httpClientFactory;
 
@@ -333,11 +335,11 @@ public sealed class WeChatDraftPublishApplicationService {
     /// <summary>Truncates digest to WeChat's 120-word weighted limit.</summary>
     public static string TruncateDigest(string? summary) => WeChatTextLength.Truncate(summary, MaxDigestLength);
 
-    internal static string SerializeWeChatJson<T>(T value) =>
-        SerializeWeChatJson(value, WeChatJsonOptions);
+    internal static string SerializeWeChatJson(WeChatJsonText value) =>
+        SerializeWeChatJson(value, WeChatJson.WeChatJsonText);
 
-    internal static string SerializeWeChatJson<T>(T value, JsonSerializerOptions options) =>
-        UnescapeJsonUnicode(JsonSerializer.Serialize(value, options));
+    internal static string SerializeWeChatJson<T>(T value, JsonTypeInfo<T> typeInfo) =>
+        UnescapeJsonUnicode(JsonSerializer.Serialize(value, typeInfo));
 
     /// <summary>
     /// Turns JSON <c>\uXXXX</c> into the actual UTF-16 code unit, except for characters that
@@ -446,7 +448,7 @@ public sealed class WeChatDraftPublishApplicationService {
                 }
             ]
         };
-        using var content = new StringContent(SerializeWeChatJson(payload, DraftJsonOptions), Encoding.UTF8, "application/json");
+        using var content = new StringContent(SerializeWeChatJson(payload, DraftJson.DraftAddBody), Encoding.UTF8, "application/json");
         using var response = await client.PostAsync($"cgi-bin/draft/add?access_token={Uri.EscapeDataString(token)}", content);
         var document = await ReadResponseAsync(response);
         ThrowIfWeChatError(response, document, "创建公众号草稿");
@@ -455,7 +457,7 @@ public sealed class WeChatDraftPublishApplicationService {
 
     private async Task VerifyDraftAsync(WeChatAccountProfile account, string token, string draftMediaId) {
         using var client = CreateApiClient(account);
-        using var content = new StringContent(SerializeWeChatJson(new { media_id = draftMediaId }), Encoding.UTF8, "application/json");
+        using var content = new StringContent(SerializeWeChatJson(new DraftGetBody { media_id = draftMediaId }, WeChatJson.DraftGetBody), Encoding.UTF8, "application/json");
         using var response = await client.PostAsync($"cgi-bin/draft/get?access_token={Uri.EscapeDataString(token)}", content);
         var document = await ReadResponseAsync(response);
         ThrowIfWeChatError(response, document, "校验公众号草稿");
@@ -548,11 +550,15 @@ public sealed class WeChatDraftPublishApplicationService {
 
     private sealed record WeChatAccessToken(string Key, string Token, DateTimeOffset ExpiresAt);
 
-    private sealed class DraftAddBody {
+    internal sealed class DraftGetBody {
+        public required string media_id { get; init; }
+    }
+
+    internal sealed class DraftAddBody {
         public DraftArticleBody[] articles { get; init; } = [];
     }
 
-    private sealed class DraftArticleBody {
+    internal sealed class DraftArticleBody {
         public string article_type { get; init; } = "news";
         public required string title { get; init; }
         public string? author { get; init; }
@@ -565,10 +571,27 @@ public sealed class WeChatDraftPublishApplicationService {
         public DraftCoverBody? cover_info { get; init; }
     }
 
-    private sealed class DraftCoverBody {
+    internal sealed class DraftCoverBody {
         public required WeChatCoverCrop[] crop_percent_list { get; init; }
     }
 }
+
+internal sealed class WeChatJsonText {
+    public string? title { get; set; }
+    public string? author { get; set; }
+    public string? digest { get; set; }
+    public string? content { get; set; }
+}
+
+[JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Metadata)]
+[JsonSerializable(typeof(WeChatDraftPublishApplicationService.DraftAddBody))]
+[JsonSerializable(typeof(WeChatDraftPublishApplicationService.DraftArticleBody))]
+[JsonSerializable(typeof(WeChatDraftPublishApplicationService.DraftCoverBody))]
+[JsonSerializable(typeof(WeChatDraftPublishApplicationService.DraftGetBody))]
+[JsonSerializable(typeof(WeChatJsonText))]
+[JsonSerializable(typeof(WeChatCoverCrop))]
+[JsonSerializable(typeof(WeChatCoverCrop[]))]
+internal partial class WeChatDraftJsonContext : JsonSerializerContext;
 
 /// <summary>
 /// 公众号草稿上传结果。

@@ -14,10 +14,15 @@ public static class AppSettingsPortableTransfer {
     public const string FormatId = "starblog-publisher-settings";
     public const int CurrentVersion = 1;
 
-    private static readonly JsonSerializerOptions ExportJsonOptions = new(PortableAppSettingsJsonContext.Default.Options) {
+    private static readonly PortableAppSettingsJsonContext ExportContext = new(new JsonSerializerOptions {
         WriteIndented = true,
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-    };
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Converters = {
+            new JsonStringEnumConverter<ThemeMode>(),
+            new JsonStringEnumConverter<InterfaceStyle>()
+        }
+    });
 
     public static string ExportJson(AppSettings settings) {
         var document = new PortableAppSettingsDocument {
@@ -26,7 +31,7 @@ public static class AppSettingsPortableTransfer {
             ExportedAt = DateTimeOffset.Now.ToString("O", CultureInfo.InvariantCulture),
             Settings = CreatePayload(settings)
         };
-        return JsonSerializer.Serialize(document, ExportJsonOptions);
+        return JsonSerializer.Serialize(document, ExportContext.PortableAppSettingsDocument);
     }
 
     public static bool TryParse(string json, out PortableAppSettingsDocument? document, out string? error) {

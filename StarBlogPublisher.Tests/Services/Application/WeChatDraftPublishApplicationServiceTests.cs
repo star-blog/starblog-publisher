@@ -170,7 +170,7 @@ public class WeChatDraftPublishApplicationServiceTests {
 
     [Fact]
     public void SerializeWeChatJson_KeepsRawChineseInsteadOfUnicodeEscapes() {
-        var json = WeChatDraftPublishApplicationService.SerializeWeChatJson(new {
+        var json = WeChatDraftPublishApplicationService.SerializeWeChatJson(new WeChatJsonText {
             title = "团队 Web 开发规范",
             author = "作者",
             digest = "摘要内容"
@@ -186,7 +186,7 @@ public class WeChatDraftPublishApplicationServiceTests {
     [Fact]
     public void SerializeWeChatJson_KeepsEmojiInsteadOfSurrogateEscapes() {
         const string emoji = "\U0001F602";
-        var json = WeChatDraftPublishApplicationService.SerializeWeChatJson(new {
+        var json = WeChatDraftPublishApplicationService.SerializeWeChatJson(new WeChatJsonText {
             content = $"花了一个多小时才到{emoji}",
             title = $"打卡{emoji}"
         });
@@ -202,7 +202,7 @@ public class WeChatDraftPublishApplicationServiceTests {
     public void SerializeWeChatJson_KeepsLiteralUnicodeEscapeTextAndJsonMetacharacters() {
         // \u005c is backslash; avoids C# treating \uD83D in the source as a surrogate character.
         var literalEscape = "\u005cuD83D\u005cuDE02";
-        var json = WeChatDraftPublishApplicationService.SerializeWeChatJson(new {
+        var json = WeChatDraftPublishApplicationService.SerializeWeChatJson(new WeChatJsonText {
             content = $"code: {literalEscape} and \"quotes\" and \nnewline"
         });
 

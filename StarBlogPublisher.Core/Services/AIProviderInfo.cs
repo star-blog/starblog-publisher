@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using System.Linq;
 
@@ -246,7 +247,7 @@ public class AIProviderInfo
             if (response.IsSuccessStatusCode)
             {
                 var content = await response.Content.ReadAsStringAsync();
-                var modelsData = JsonSerializer.Deserialize<ModelsResponse>(content);
+                var modelsData = JsonSerializer.Deserialize(content, AIModelsJsonContext.Default.ModelsResponse);
 
                 if (modelsData?.Data != null)
                 {
@@ -274,13 +275,21 @@ public class AIProviderInfo
         }
     }
 
-    private class ModelsResponse
+    internal sealed class ModelsResponse
     {
         public List<ModelInfo>? Data { get; set; }
     }
 
-    private class ModelInfo
+    internal sealed class ModelInfo
     {
         public string? Id { get; set; }
     }
 }
+
+[JsonSourceGenerationOptions(
+    GenerationMode = JsonSourceGenerationMode.Metadata,
+    PropertyNameCaseInsensitive = true)]
+[JsonSerializable(typeof(AIProviderInfo.ModelsResponse))]
+[JsonSerializable(typeof(AIProviderInfo.ModelInfo))]
+[JsonSerializable(typeof(List<AIProviderInfo.ModelInfo>))]
+internal partial class AIModelsJsonContext : JsonSerializerContext;
