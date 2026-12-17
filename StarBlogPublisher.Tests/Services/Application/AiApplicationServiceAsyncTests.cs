@@ -100,4 +100,25 @@ public class AiApplicationServiceAsyncTests {
 
         service.IsEnabled.Should().BeFalse();
     }
+
+    [Fact]
+    public async Task GenerateMetadataDraftAsync_DeserializesStructuredJson() {
+        const string json = """
+            {"titles":[{"title":"A practical title","rationale":"keeps the original"}],"summary":"A summary","tags":["C#"],"slugCandidates":["a-practical-title"]}
+            """;
+        _mockChatClient
+            .Setup(x => x.GetResponseAsync(
+                It.IsAny<IEnumerable<ChatMessage>>(),
+                It.IsAny<ChatOptions>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, json)));
+
+        var result = await _service.GenerateMetadataDraftAsync("A practical title", "Body of the article.");
+
+        result.Execution.UsedFallback.Should().BeFalse();
+        result.Data.Titles.Should().ContainSingle(item => item.Title == "A practical title");
+        result.Data.Summary.Should().Be("A summary");
+        result.Data.Tags.Should().Equal("C#");
+        result.Data.SlugCandidates.Should().Equal("a-practical-title");
+    }
 }

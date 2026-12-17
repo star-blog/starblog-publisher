@@ -1,4 +1,6 @@
+using System.Text.Json;
 using FluentAssertions;
+using StarBlogPublisher.Services;
 using StarBlogPublisher.Services.AI;
 using StarBlogPublisher.Services.Application;
 
@@ -41,5 +43,31 @@ public class ArticleMetadataDraftTests {
         result.Titles.Should().HaveCount(5);
         result.Tags.Should().HaveCount(10);
         result.SlugCandidates.Should().HaveCount(3);
+    }
+
+    [Fact]
+    public void SourceGen_RoundTripsCamelCaseMetadata() {
+        const string json = """
+            {"titles":[{"title":"A practical title","rationale":"keeps the original"}],"summary":"Summary","tags":["C#","Avalonia"],"slugCandidates":["a-practical-title"]}
+            """;
+
+        var draft = JsonSerializer.Deserialize(json, ArticleMetadataJsonContext.Default.ArticleMetadataDraft);
+
+        draft.Should().NotBeNull();
+        draft!.Titles.Should().ContainSingle(item => item.Title == "A practical title" && item.Rationale == "keeps the original");
+        draft.Summary.Should().Be("Summary");
+        draft.Tags.Should().Equal("C#", "Avalonia");
+        draft.SlugCandidates.Should().Equal("a-practical-title");
+    }
+
+    [Fact]
+    public void ExtractJsonObject_UsesTheOuterObjectInFencedText() {
+        var json = AiService.ExtractJsonObject("""
+            ```json
+            {"summary":"Hello"}
+            ```
+            """);
+
+        json.Should().Be("""{"summary":"Hello"}""");
     }
 }
