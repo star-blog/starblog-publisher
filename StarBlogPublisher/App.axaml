@@ -123,6 +123,32 @@
             <Setter Property="BorderThickness" Value="0,1,0,0" />
             <Setter Property="Padding" Value="12,0" />
             <Setter Property="Height" Value="28" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+        <Style Selector="Border.StatusBar TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.StatusBar TextBlock.Success">
+            <Setter Property="Foreground" Value="{DynamicResource StatusBarSuccessBrush}" />
+        </Style>
+        <Style Selector="Border.StatusBar TextBlock.Warning">
+            <Setter Property="Foreground" Value="{DynamicResource StatusBarWarningBrush}" />
+        </Style>
+        <Style Selector="Border.StatusBar TextBlock.Error">
+            <Setter Property="Foreground" Value="{DynamicResource StatusBarErrorBrush}" />
+        </Style>
+        <Style Selector="Border.StatusBar TextBox">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="MinHeight" Value="22" />
+            <Setter Property="Padding" Value="6,0" />
+            <Setter Property="FontSize" Value="11" />
+        </Style>
+        <Style Selector="Border.StatusBar Button">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="MinHeight" Value="22" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="FontSize" Value="11" />
         </Style>
         <Style Selector="DockPanel.WorkspaceLoaded[IsVisible=True]">
             <Style.Animations>

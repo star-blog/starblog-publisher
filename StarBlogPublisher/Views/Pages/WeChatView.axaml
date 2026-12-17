@@ -52,16 +52,37 @@
 
         <DockPanel IsVisible="{Binding HasArticle}">
             <Border DockPanel.Dock="Bottom" Classes="StatusBar">
-                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" VerticalAlignment="Center">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
                     <TextBlock Text="{Binding WordCount, StringFormat=约 {0} 字}" FontSize="11"
+                               VerticalAlignment="Center"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                    <TextBlock Grid.Column="1" Text="{Binding StatusMessage}" FontSize="11" TextTrimming="CharacterEllipsis"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <DockPanel Grid.Column="1">
+                        <fi:FluentIcon DockPanel.Dock="Left" Icon="CheckmarkCircle" IconVariant="Filled" FontSize="14"
+                                       Margin="0,0,8,0" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource StatusBarSuccessBrush}"
+                                       IsVisible="{Binding IsStatusSuccess}" />
+                        <fi:FluentIcon DockPanel.Dock="Left" Icon="ErrorCircle" IconVariant="Filled" FontSize="14"
+                                       Margin="0,0,8,0" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource StatusBarErrorBrush}"
+                                       IsVisible="{Binding IsStatusError}" />
+                        <fi:FluentIcon DockPanel.Dock="Left" Icon="Warning" IconVariant="Filled" FontSize="14"
+                                       Margin="0,0,8,0" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource StatusBarWarningBrush}"
+                                       IsVisible="{Binding IsStatusWarning}" />
+                        <TextBlock Text="{Binding StatusMessage}" FontSize="11"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                   Classes.Success="{Binding IsStatusSuccess}"
+                                   Classes.Error="{Binding IsStatusError}"
+                                   Classes.Warning="{Binding IsStatusWarning}"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </DockPanel>
                     <TextBox Grid.Column="2" Text="{Binding DraftMediaId}" IsReadOnly="True"
-                             IsVisible="{Binding HasDraftMediaId}" Width="150" Height="24" FontSize="11" />
+                             IsVisible="{Binding HasDraftMediaId}" Width="150" MinHeight="22" Height="22"
+                             Padding="6,0" FontSize="11" VerticalAlignment="Center"
+                             VerticalContentAlignment="Center" />
                     <Button Grid.Column="3" Command="{Binding CopyDraftMediaIdCommand}" IsVisible="{Binding HasDraftMediaId}"
-                            Classes="Compact">
-                        <TextBlock Text="复制草稿 ID" FontSize="11" />
+                            Classes="Compact" MinHeight="22" Height="22" Padding="8,0" VerticalAlignment="Center">
+                        <TextBlock Text="复制草稿 ID" FontSize="11" VerticalAlignment="Center" />
                     </Button>
                 </Grid>
             </Border>

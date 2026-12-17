@@ -99,6 +99,7 @@ public partial class WeChatViewModel : PageViewModelBase {
     [ObservableProperty] private Uri? _previewUri;
     [ObservableProperty] private string _draftMediaId = string.Empty;
     [ObservableProperty] private string _statusMessage = "请先在「发布」页加载 Markdown 文件";
+    [ObservableProperty] private StatusBarTone _statusTone;
     [ObservableProperty] private string _markdownSourceMessage = string.Empty;
     [ObservableProperty] private bool _isPublishing;
     [ObservableProperty] private int _wordCount;
@@ -113,6 +114,10 @@ public partial class WeChatViewModel : PageViewModelBase {
     [ObservableProperty] private bool _isStackNavigating;
 
     public bool HasDraftMediaId => !string.IsNullOrWhiteSpace(DraftMediaId);
+    public bool IsStatusSuccess => StatusTone == StatusBarTone.Success;
+    public bool IsStatusError => StatusTone == StatusBarTone.Error;
+    public bool IsStatusWarning => StatusTone == StatusBarTone.Warning;
+    public bool HasStatusIcon => StatusTone != StatusBarTone.Neutral;
     public bool HasWeChatAccounts => WeChatAccounts.Count > 0;
     public bool HasFormattedHtml => !string.IsNullOrWhiteSpace(FormattedHtml);
     public bool HasCover => !string.IsNullOrWhiteSpace(CoverPath);
@@ -157,7 +162,7 @@ public partial class WeChatViewModel : PageViewModelBase {
             HasArticle = false;
             PreviewUri = null;
             ContentSourceUrl = string.Empty;
-            StatusMessage = "请先在「发布」页加载 Markdown 文件";
+            SetStatus("请先在「发布」页加载 Markdown 文件");
             return;
         }
 
@@ -242,6 +247,18 @@ public partial class WeChatViewModel : PageViewModelBase {
         OnPropertyChanged(nameof(HasDraftMediaId));
     }
 
+    partial void OnStatusToneChanged(StatusBarTone value) {
+        OnPropertyChanged(nameof(IsStatusSuccess));
+        OnPropertyChanged(nameof(IsStatusError));
+        OnPropertyChanged(nameof(IsStatusWarning));
+        OnPropertyChanged(nameof(HasStatusIcon));
+    }
+
+    private void SetStatus(string message, StatusBarTone tone = StatusBarTone.Neutral) {
+        StatusTone = tone;
+        StatusMessage = message;
+    }
+
     partial void OnFormattedHtmlChanged(string value) {
         OnPropertyChanged(nameof(HasFormattedHtml));
     }
@@ -261,7 +278,7 @@ public partial class WeChatViewModel : PageViewModelBase {
             CoverPreview = new Bitmap(new MemoryStream(new CoverComposer().CreatePreviewPng(value, frame, _coverCrops)));
         }
         catch (Exception ex) {
-            StatusMessage = $"无法加载封面预览: {ex.Message}";
+            SetStatus($"无法加载封面预览: {ex.Message}", StatusBarTone.Warning);
         }
     }
 
@@ -291,7 +308,7 @@ public partial class WeChatViewModel : PageViewModelBase {
             var prepared = await owner.CoverSession.PrepareAppliedAsync();
             if (version == _coverLoadVersion && _coverOwner == owner && !owner.CoverSession.IsClosed && prepared is { } cover)
                 UsePreparedCover(cover, "文章已应用封面");
-        } catch (Exception ex) { if (version == _coverLoadVersion) StatusMessage = "封面加载失败：" + ex.Message; }
+        } catch (Exception ex) { if (version == _coverLoadVersion) SetStatus("封面加载失败：" + ex.Message, StatusBarTone.Warning); }
     }
     [RelayCommand] private void ShowCoverStudio() {
         var owner = _coverOwner;
@@ -340,7 +357,7 @@ public partial class WeChatViewModel : PageViewModelBase {
         CoverPixelHeight = prepared.Height;
         CoverSourceDescription = sourceDescription;
         OnPropertyChanged(nameof(CoverCropDetail));
-        StatusMessage = "已使用文章封面，将按预览裁切上传";
+        SetStatus("已使用文章封面，将按预览裁切上传");
     }
 
     private void DisposeStackPage() {
@@ -375,10 +392,10 @@ public partial class WeChatViewModel : PageViewModelBase {
             FormattedHtml = result.Html;
             RefreshPreview();
             AppSettings.Instance.WeChatDefaultTheme = SelectedTheme.Id;
-            StatusMessage = $"已按“{SelectedTheme.Name}”生成排版（约 {WordCount} 字）{ChromeStatus(account)}";
+            SetStatus($"已按“{SelectedTheme.Name}”生成排版（约 {WordCount} 字）{ChromeStatus(account)}");
         }
         catch (Exception ex) {
-            StatusMessage = $"排版失败: {ex.Message}";
+            SetStatus($"排版失败: {ex.Message}", StatusBarTone.Error);
             GuiHost.ToastError("排版失败", ex.Message);
         }
     }
@@ -409,7 +426,7 @@ public partial class WeChatViewModel : PageViewModelBase {
         if (!Uri.TryCreate(CoverUrl?.Trim(), UriKind.Absolute, out var uri) ||
             (!string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) &&
              !string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))) {
-            StatusMessage = "请输入有效的 HTTP 或 HTTPS 图片 URL";
+            SetStatus("请输入有效的 HTTP 或 HTTPS 图片 URL", StatusBarTone.Warning);
             return;
         }
 
@@ -435,13 +452,13 @@ public partial class WeChatViewModel : PageViewModelBase {
     [RelayCommand]
     private async Task CopyHtml() {
         if (string.IsNullOrWhiteSpace(FormattedHtml)) {
-            StatusMessage = "没有可复制的排版内容";
+            SetStatus("没有可复制的排版内容", StatusBarTone.Warning);
             return;
         }
 
         var clipboard = GuiHost.GetTopLevel()?.Clipboard;
         if (clipboard == null) {
-            StatusMessage = "无法访问系统剪贴板";
+            SetStatus("无法访问系统剪贴板", StatusBarTone.Warning);
             return;
         }
 
@@ -452,7 +469,7 @@ public partial class WeChatViewModel : PageViewModelBase {
         var dataTransfer = new DataTransfer();
         dataTransfer.Add(item);
         await clipboard.SetDataAsync(dataTransfer);
-        StatusMessage = "排版已作为富文本复制，可直接粘贴到公众号正文";
+        SetStatus("排版已作为富文本复制，可直接粘贴到公众号正文", StatusBarTone.Success);
         GuiHost.ToastSuccess("已复制", "可直接粘贴到公众号正文");
     }
 
@@ -462,7 +479,7 @@ public partial class WeChatViewModel : PageViewModelBase {
     [RelayCommand]
     private void OpenPreview() {
         if (!HasFormattedHtml) {
-            StatusMessage = "没有可预览的排版内容";
+            SetStatus("没有可预览的排版内容", StatusBarTone.Warning);
             return;
         }
 
@@ -471,30 +488,30 @@ public partial class WeChatViewModel : PageViewModelBase {
             if (string.IsNullOrWhiteSpace(_previewPath)) return;
 
             Process.Start(new ProcessStartInfo(_previewPath) { UseShellExecute = true });
-            StatusMessage = "已在浏览器中打开排版预览";
+            SetStatus("已在浏览器中打开排版预览", StatusBarTone.Success);
         }
         catch (Exception ex) {
-            StatusMessage = $"打开预览失败: {ex.Message}";
+            SetStatus($"打开预览失败: {ex.Message}", StatusBarTone.Error);
             GuiHost.ToastError("打开预览失败", ex.Message);
         }
     }
 
     [RelayCommand]
     private async Task UploadDraft() {
-        if (_coverOwner?.CoverSession.IsClosed == true) { StatusMessage = "所属文章已关闭，请重新选择文章"; return; }
+        if (_coverOwner?.CoverSession.IsClosed == true) { SetStatus("所属文章已关闭，请重新选择文章", StatusBarTone.Warning); return; }
         if (IsPublishing) return;
         if (string.IsNullOrWhiteSpace(FormattedHtml)) {
-            StatusMessage = "请先生成排版内容";
+            SetStatus("请先生成排版内容", StatusBarTone.Warning);
             return;
         }
 
         if (string.IsNullOrWhiteSpace(ArticleTitle)) {
-            StatusMessage = "请填写公众号标题";
+            SetStatus("请填写公众号标题", StatusBarTone.Warning);
             return;
         }
 
         if (!WeChatDraftPublishApplicationService.TryNormalizeContentSourceUrl(ContentSourceUrl, out var contentSourceUrl, out var sourceUrlError)) {
-            StatusMessage = sourceUrlError ?? "阅读原文链接无效";
+            SetStatus(sourceUrlError ?? "阅读原文链接无效", StatusBarTone.Warning);
             return;
         }
 
@@ -502,7 +519,7 @@ public partial class WeChatViewModel : PageViewModelBase {
         if (currentTheme == null) return;
         var account = SelectedWeChatAccount;
         if (account == null) {
-            StatusMessage = "请先在设置中添加并选择公众号账号";
+            SetStatus("请先在设置中添加并选择公众号账号", StatusBarTone.Warning);
             return;
         }
 
@@ -522,7 +539,7 @@ public partial class WeChatViewModel : PageViewModelBase {
                 sourceDirectory,
                 WeChatDraftPublishApplicationService.TruncateDigest(Digest),
                 CoverPath,
-                (progress, message) => StatusMessage = $"{progress}% · {message}",
+                (progress, message) => SetStatus($"{progress}% · {message}"),
                 new WeChatDraftMetadata {
                     Author = Author,
                     ContentSourceUrl = contentSourceUrl,
@@ -536,12 +553,12 @@ public partial class WeChatViewModel : PageViewModelBase {
                 DraftMediaId = result.DraftMediaId ?? string.Empty;
                 FormattedHtml = result.FormattedHtml ?? FormattedHtml;
                 RefreshPreview();
-                StatusMessage = "草稿已创建并通过校验，可在公众号后台的内容管理 → 草稿箱查看";
-                GuiHost.ToastSuccess("草稿已创建", "可在公众号后台草稿箱查看");
+                SetStatus("草稿已创建并通过校验，可在公众号后台的内容管理 → 草稿箱查看", StatusBarTone.Success);
+                GuiHost.ToastSuccess("草稿已创建", "可在公众号后台草稿箱查看", notifyWhenBackgrounded: true);
             }
             else {
-                StatusMessage = result.ErrorMessage ?? "创建公众号草稿失败";
-                GuiHost.ToastError("创建草稿失败", result.ErrorMessage ?? "创建公众号草稿失败");
+                SetStatus(result.ErrorMessage ?? "创建公众号草稿失败", StatusBarTone.Error);
+                GuiHost.ToastError("创建草稿失败", result.ErrorMessage ?? "创建公众号草稿失败", notifyWhenBackgrounded: true);
             }
         }
         finally {
@@ -551,18 +568,18 @@ public partial class WeChatViewModel : PageViewModelBase {
 
     private async Task CopyToClipboardAsync(string content, string successMessage) {
         if (string.IsNullOrWhiteSpace(content)) {
-            StatusMessage = "没有可复制的内容";
+            SetStatus("没有可复制的内容", StatusBarTone.Warning);
             return;
         }
 
         var clipboard = GuiHost.GetTopLevel()?.Clipboard;
         if (clipboard == null) {
-            StatusMessage = "无法访问系统剪贴板";
+            SetStatus("无法访问系统剪贴板", StatusBarTone.Warning);
             return;
         }
 
         await clipboard.SetTextAsync(content);
-        StatusMessage = successMessage;
+        SetStatus(successMessage, StatusBarTone.Success);
         GuiHost.ToastSuccess("已复制", successMessage);
     }
 
@@ -606,7 +623,7 @@ public partial class WeChatViewModel : PageViewModelBase {
         var owner = _coverOwner;
         var version = ++_coverLoadVersion;
         try {
-            StatusMessage = "正在准备公众号封面图…";
+            SetStatus("正在准备公众号封面图…");
             var prepared = await prepare();
             if (owner != _coverOwner || version != _coverLoadVersion) return;
             _coverCrops = prepared.Crops;
@@ -614,10 +631,10 @@ public partial class WeChatViewModel : PageViewModelBase {
             CoverPixelWidth = prepared.Width;
             CoverPixelHeight = prepared.Height;
             CoverSourceDescription = $"{sourceDescription} · {prepared.Width} × {prepared.Height}";
-            StatusMessage = "封面图已准备，将按头条和次条居中裁剪上传";
+            SetStatus("封面图已准备，将按头条和次条居中裁剪上传");
         }
         catch (Exception ex) {
-            StatusMessage = $"准备封面图失败: {ex.Message}";
+            SetStatus($"准备封面图失败: {ex.Message}", StatusBarTone.Error);
             GuiHost.ToastError("准备封面图失败", ex.Message);
         }
         finally {
@@ -678,7 +695,7 @@ public partial class WeChatViewModel : PageViewModelBase {
         catch (Exception ex) {
             PreviewUri = null;
             _previewPath = string.Empty;
-            StatusMessage = $"预览生成失败: {ex.Message}";
+            SetStatus($"预览生成失败: {ex.Message}", StatusBarTone.Warning);
         }
     }
 
