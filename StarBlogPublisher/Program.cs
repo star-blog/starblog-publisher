@@ -1,5 +1,7 @@
 using Avalonia;
+#if !WINDOWS_NO_INTER_FONT
 using Avalonia.Media;
+#endif
 using AvaloniaEdit;
 using FluentAvalonia.UI;
 using FluentAvalonia.UI.Windowing;
@@ -26,12 +28,14 @@ sealed class Program {
         appBuilder = appBuilder.LogToTrace();
 #endif
 
+#if !WINDOWS_NO_INTER_FONT
         if (!OperatingSystem.IsWindows()) {
             appBuilder = appBuilder.WithInterFont()
                 .With(new FontManagerOptions {
                     DefaultFamilyName = "fonts:Inter#Inter"
                 });
         }
+#endif
 
         StartupLog.Mark("avalonia_builder_ready");
         return appBuilder;

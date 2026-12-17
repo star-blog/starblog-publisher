@@ -32,6 +32,12 @@
         <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
     </PropertyGroup>
 
+    <!-- Windows uses system fonts. Keep Inter for non-Windows (and RID-less `dotnet build`)
+         so WithInterFont() still compiles there. win-* publish drops the 1.85 MB font assembly. -->
+    <PropertyGroup Condition="$([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('win'))">
+        <DefineConstants>$(DefineConstants);WINDOWS_NO_INTER_FONT</DefineConstants>
+    </PropertyGroup>
+
     <ItemGroup>
         <RdXmlFile Include="rd.xml" />
         <!-- Keep the GUI assembly. FluentAvalonia / AvaloniaEdit / FluentIcons
@@ -55,7 +61,7 @@
         <PackageReference Include="Avalonia.Controls.ColorPicker" Version="12.1.2" />
         <PackageReference Include="Avalonia.Controls.WebView" Version="12.1.0" />
         <PackageReference Include="Avalonia.Desktop" Version="12.1.2" />
-        <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.2" />
+        <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.2" Condition="!$([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('win'))" />
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
         <PackageReference Include="FluentAvaloniaUI" Version="3.1.0" />
         <PackageReference Include="FluentIcons.Avalonia.Fluent" Version="2.1.339.1" />
