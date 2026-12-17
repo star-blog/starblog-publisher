@@ -46,9 +46,12 @@ Windows 需要 Visual Studio 的「使用 C++ 的桌面开发」工作负载。`
 | 只去掉 rd.xml 的 Avalonia / Markup.Xaml / FluentAvalonia 根 | 78.62 MB | 34.64 MB | 273 ms |
 | 再去掉三项 UI `TrimmerRootAssembly` | 74.00 MB | 32.68 MB | 200 ms |
 | Windows 发布去掉 Inter 字体包 | 74.00 MB | — | — |
-| **审校改为直接 `ChatClient`，去掉 MAF Workflows（当前默认）** | **70.79 MB** | **31.38 MB** | **225 ms** |
+| 审校改为直接 `ChatClient`，去掉 MAF Workflows | 70.79 MB | 31.38 MB | 225 ms |
+| **剩余应用 JSON 改源生成，去掉反射 Binding 和 GUI ReactiveUI（当前默认）** | **70.94 MB** | **31.44 MB** | **224 ms** |
 
-exe 从 60.58 MB 降到 51.95 MB。Skia + ANGLE + HarfBuzz 仍是 18.84 MB。当前默认已用实际 AOT 产物确认主窗口能打开。Markdown 预览、站点文章、设置、命令面板仍有反射绑定警告，发布前要在产物上点一遍。
+exe 从 60.58 MB 降到 52.10 MB。Skia + ANGLE + HarfBuzz 仍是 18.84 MB。当前默认已用实际 AOT 产物确认主窗口能打开。
+
+JSON 源生成清掉了设置导出、微信草稿和 AI 模型列表的 IL2026，但 `JsonSerializerIsReflectionEnabledByDefault` 仍为 true（MEAI `GenerateStructuredAsync<T>` 还走反射 STJ），所以源生成元数据叠在反射实现上，解压体积 +0.16 MB。生产代码里的 `new Binding(string)` 已换成属性赋值或 `IObservable` 覆盖；GUI 的 `ReactiveUI` 24 没有代码引用，已从项目文件移除。Core 里的 `ReactiveUI.Primitives` 仍由 Refit 15 带入。
 
 只去掉 `rd.xml` 的 UI 根几乎没瘦（−0.80 MB），因为 `FluentAvalonia` 还在 `TrimmerRootAssembly` 里。三项 UI 根一起拿掉才对上此前 74.01 MB 的记录。
 
@@ -58,11 +61,11 @@ win-x64 Native AOT 会把 `OperatingSystem.IsWindows()` 当成常量，Inter 那
 
 ## 下一步
 
-- 仍走反射、挡住关闭 STJ 反射默认的路径：微信草稿 `SerializeWeChatJson<T>`、设置导出、AI 模型列表、Refit `RestService.For<T>`。命令面板 / 站点文章移动 / Markdown 预览 WebView 仍使用 `new Binding(string)`。
-- GUI 项目里的 `ReactiveUI` 24.1.0 没有代码引用。Core 里的 `ReactiveUI.Primitives` 由 Refit 15 带入，去不掉。
+- 挡住关闭 STJ 反射默认的路径只剩 MEAI `GenerateStructuredAsync<T>`。关掉 `JsonSerializerIsReflectionEnabledByDefault` 才是 STJ 体积上的真正收益。
+- Refit `RestService.For<T>` 仍整库反射，`rd.xml` 保留 Refit 与 Newtonsoft.Json。Core 里的 `ReactiveUI.Primitives` 由 Refit 15 带入，去不掉。
 
 ## AOT 兼容性
 
 - Avalonia 12.1.2 的资源解析器通过 `Assembly.GetName()` 查找程序集。对带本地化资源的程序集，invariant globalization 可能令查找失败，导致缺少 `avares://FluentAvalonia/Assets/ControlStrings.json`。同一份代码切换该选项即可复现。开启 globalization 的体积差约 0.21 MB。
 - `Program.PrimeAotAssemblies` 在主题加载前引用 UI 程序集。应用图标使用嵌入资源，`ViewLocator` 使用显式映射。
-- 工作区历史、文章属性快照和公众号主题已使用 JSON 源生成。`rd.xml` 仍整库保留 Refit 与 Newtonsoft.Json，并按类型保留 Core 的 API 模型。FluentAvalonia 只靠编译绑定和 GUI 程序集根到达。站点文章、设置导出和公众号草稿等路径仍有裁剪或 AOT 警告，需要在发布产物上验证。
+- 工作区历史、文章属性快照、公众号主题、设置导出、微信草稿和 AI 模型列表已使用 JSON 源生成。`rd.xml` 仍整库保留 Refit 与 Newtonsoft.Json，并按类型保留 Core 的 API 模型。FluentAvalonia 只靠编译绑定和 GUI 程序集根到达。Refit 路径仍有裁剪警告，需要在发布产物上验证。
