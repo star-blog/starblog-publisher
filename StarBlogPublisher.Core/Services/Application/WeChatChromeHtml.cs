@@ -6,7 +6,8 @@ using System.Text.RegularExpressions;
 namespace StarBlogPublisher.Services.Application;
 
 /// <summary>
-/// 公众号编辑器复制出来的 HTML Format，以及插到正文前后的开头、文末片段。
+/// 公众号编辑器复制出来的剪贴板 HTML，以及插到正文前后的开头、文末片段。
+/// Windows 使用 CF_HTML（"HTML Format"）；Linux 使用 MIME text/html；macOS 使用 public.html。
 /// </summary>
 public static class WeChatChromeHtml {
     private const string StartFragmentMarker = "<!--StartFragment-->";
@@ -28,8 +29,16 @@ public static class WeChatChromeHtml {
         @"\b(?<attr>href|src)\s*=\s*(?<q>[""'])\s*javascript:[^""']*\k<q>",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    private static readonly Regex BodyInnerPattern = new(
+        @"<body\b[^>]*>(?<inner>[\s\S]*?)</body\s*>",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex HtmlTagPattern = new(
+        @"<[a-zA-Z!/?]",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
     /// <summary>
-    /// HTML Format 的字节是 UTF-8。用系统 ANSI 代码页解码会把中文变成乱码。
+    /// 剪贴板 HTML 字节通常是 UTF-8。用系统 ANSI 代码页解码会把中文变成乱码。
     /// </summary>
     public static string DecodeClipboardBytes(byte[] bytes) {
         if (bytes.Length == 0) return string.Empty;
@@ -47,18 +56,51 @@ public static class WeChatChromeHtml {
         return Encoding.UTF8.GetString(bytes, 0, length);
     }
 
-    /// <summary>取出 CF_HTML 里 StartFragment 与 EndFragment 之间的片段。</summary>
+    /// <summary>
+    /// 从剪贴板 HTML 取出可插入的片段。
+    /// 支持 Windows CF_HTML 的 StartFragment 标记，也支持 Linux/macOS 上的原始 text/html。
+    /// </summary>
     public static string? TryExtractFragment(string? clipboardHtml) {
         if (string.IsNullOrWhiteSpace(clipboardHtml)) return null;
 
         var start = clipboardHtml.IndexOf(StartFragmentMarker, StringComparison.Ordinal);
         var end = clipboardHtml.IndexOf(EndFragmentMarker, StringComparison.Ordinal);
-        if (start < 0 || end <= start) return null;
+        if (start >= 0 && end > start) {
+            var marked = clipboardHtml.Substring(
+                start + StartFragmentMarker.Length,
+                end - (start + StartFragmentMarker.Length)).Trim();
+            return marked.Length == 0 ? null : marked;
+        }
 
-        var fragment = clipboardHtml.Substring(
-            start + StartFragmentMarker.Length,
-            end - (start + StartFragmentMarker.Length)).Trim();
-        return fragment.Length == 0 ? null : fragment;
+        var html = StripCfHtmlHeader(clipboardHtml).Trim();
+        if (html.Length == 0) return null;
+
+        var body = BodyInnerPattern.Match(html);
+        if (body.Success) {
+            var inner = body.Groups["inner"].Value.Trim();
+            return inner.Length == 0 ? null : inner;
+        }
+
+        if (!HtmlTagPattern.IsMatch(html)) return null;
+        return html;
+    }
+
+    /// <summary>生成 Windows CF_HTML（"HTML Format"）载荷。</summary>
+    public static string CreateCfHtml(string htmlFragment) {
+        const string headerTemplate =
+            "Version:0.9\r\nStartHTML:{0:D10}\r\nEndHTML:{1:D10}\r\nStartFragment:{2:D10}\r\nEndFragment:{3:D10}\r\n";
+
+        var htmlDocument = "<!DOCTYPE html><html><head><meta charset=\"utf-8\"></head><body>"
+                           + StartFragmentMarker + htmlFragment + EndFragmentMarker + "</body></html>";
+        var provisionalHeader = string.Format(headerTemplate, 0, 0, 0, 0);
+        var startHtml = Encoding.UTF8.GetByteCount(provisionalHeader);
+        var endHtml = startHtml + Encoding.UTF8.GetByteCount(htmlDocument);
+        var startFragment = startHtml + Encoding.UTF8.GetByteCount(
+            htmlDocument[..(htmlDocument.IndexOf(StartFragmentMarker, StringComparison.Ordinal) + StartFragmentMarker.Length)]);
+        var endFragment = startHtml + Encoding.UTF8.GetByteCount(
+            htmlDocument[..htmlDocument.IndexOf(EndFragmentMarker, StringComparison.Ordinal)]);
+
+        return string.Format(headerTemplate, startHtml, endHtml, startFragment, endFragment) + htmlDocument;
     }
 
     /// <summary>去掉脚本和事件，保留公众号名片标签与内联样式。</summary>
@@ -115,6 +157,13 @@ public static class WeChatChromeHtml {
         }
 
         return false;
+    }
+
+    private static string StripCfHtmlHeader(string text) {
+        if (!text.StartsWith("Version:", StringComparison.OrdinalIgnoreCase)) return text;
+
+        var idx = text.IndexOf('<');
+        return idx >= 0 ? text[idx..] : text;
     }
 
     private static string Attribute(string attributes, string name) {

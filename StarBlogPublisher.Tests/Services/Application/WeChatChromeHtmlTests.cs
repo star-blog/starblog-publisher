@@ -21,6 +21,29 @@ public class WeChatChromeHtmlTests {
     }
 
     [Fact]
+    public void TryExtractFragment_AcceptsLinuxRawTextHtmlWithoutCfMarkers() {
+        var raw = """<p style="color: rgb(79, 79, 79);">🌟欢迎点击上方蓝字<strong>“曦远Life”</strong></p>""";
+
+        WeChatChromeHtml.TryExtractFragment(raw).Should().Be(raw);
+    }
+
+    [Fact]
+    public void TryExtractFragment_UnwrapsChromiumWellFormedHtmlDocument() {
+        var wrapped = """<html><head></head><body><p style="color:red">tpl</p></body></html>""";
+
+        WeChatChromeHtml.TryExtractFragment(wrapped).Should().Be("""<p style="color:red">tpl</p>""");
+    }
+
+    [Fact]
+    public void CreateCfHtml_RoundTripsThroughTryExtractFragment() {
+        var fragment = """<p style="text-align:center">开头模版</p>""";
+        var cfHtml = WeChatChromeHtml.CreateCfHtml(fragment);
+
+        cfHtml.Should().StartWith("Version:0.9");
+        WeChatChromeHtml.TryExtractFragment(cfHtml).Should().Be(fragment);
+    }
+
+    [Fact]
     public void Sanitize_DropsScriptsAndEventHandlersAndKeepsInlineStyles() {
         var fragment = """
             <p style="text-align: center; color: rgb(79, 79, 79);">🌟欢迎点击上方蓝字<strong style="color: rgb(77, 96, 138);">“曦远Life”</strong></p>
