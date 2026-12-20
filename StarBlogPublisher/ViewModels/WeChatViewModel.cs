@@ -9,7 +9,6 @@ using System.Net.Http;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
@@ -445,13 +444,7 @@ public partial class WeChatViewModel : PageViewModelBase {
             return;
         }
 
-        var item = new DataTransferItem();
-        item.SetText(ToPlainText(FormattedHtml));
-        item.Set(DataFormat.CreateBytesPlatformFormat("HTML Format"), Encoding.UTF8.GetBytes(CreateCfHtml(FormattedHtml)));
-
-        var dataTransfer = new DataTransfer();
-        dataTransfer.Add(item);
-        await clipboard.SetDataAsync(dataTransfer);
+        await ClipboardHtml.WriteAsync(clipboard, FormattedHtml, ToPlainText(FormattedHtml));
         StatusMessage = "排版已作为富文本复制，可直接粘贴到公众号正文";
         GuiHost.ToastSuccess("已复制", "可直接粘贴到公众号正文");
     }
@@ -680,25 +673,6 @@ public partial class WeChatViewModel : PageViewModelBase {
             _previewPath = string.Empty;
             StatusMessage = $"预览生成失败: {ex.Message}";
         }
-    }
-
-    private static string CreateCfHtml(string htmlFragment) {
-        const string startFragmentMarker = "<!--StartFragment-->";
-        const string endFragmentMarker = "<!--EndFragment-->";
-        const string headerTemplate =
-            "Version:0.9\r\nStartHTML:{0:D10}\r\nEndHTML:{1:D10}\r\nStartFragment:{2:D10}\r\nEndFragment:{3:D10}\r\n";
-
-        var htmlDocument = "<!DOCTYPE html><html><head><meta charset=\"utf-8\"></head><body>"
-                           + startFragmentMarker + htmlFragment + endFragmentMarker + "</body></html>";
-        var provisionalHeader = string.Format(headerTemplate, 0, 0, 0, 0);
-        var startHtml = Encoding.UTF8.GetByteCount(provisionalHeader);
-        var endHtml = startHtml + Encoding.UTF8.GetByteCount(htmlDocument);
-        var startFragment = startHtml + Encoding.UTF8.GetByteCount(
-            htmlDocument[..(htmlDocument.IndexOf(startFragmentMarker, StringComparison.Ordinal) + startFragmentMarker.Length)]);
-        var endFragment = startHtml + Encoding.UTF8.GetByteCount(
-            htmlDocument[..htmlDocument.IndexOf(endFragmentMarker, StringComparison.Ordinal)]);
-
-        return string.Format(headerTemplate, startHtml, endHtml, startFragment, endFragment) + htmlDocument;
     }
 
     private static string ToPlainText(string html) {

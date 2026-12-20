@@ -4,8 +4,6 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
-using Avalonia.Input;
-using Avalonia.Input.Platform;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StarBlogPublisher.Models;
@@ -341,7 +339,7 @@ public partial class SettingsViewModel : PageViewModelBase {
         }
 
         try {
-            var clipboardHtml = await ReadHtmlFormatAsync(clipboard);
+            var clipboardHtml = await ClipboardHtml.TryReadAsync(clipboard);
             var fragment = WeChatChromeHtml.TryExtractFragment(clipboardHtml);
             if (fragment == null) {
                 GuiHost.ToastWarning(label, "剪贴板里没有公众号 HTML。请在编辑器中选中模版正文后复制。");
@@ -360,18 +358,6 @@ public partial class SettingsViewModel : PageViewModelBase {
         }
         catch (Exception ex) {
             GuiHost.ToastError(label, ex.Message);
-        }
-    }
-
-    private static async Task<string?> ReadHtmlFormatAsync(IClipboard clipboard) {
-        var data = await clipboard.TryGetDataAsync();
-        if (data == null) return null;
-        using (data) {
-            // 读取原始字节。HTML Format 是 UTF-8，不能交给会按系统 ANSI 代码页解码的字符串接口。
-            var bytes = await data.TryGetValueAsync(DataFormat.CreateBytesPlatformFormat("HTML Format"));
-            if (bytes is { Length: > 0 }) return WeChatChromeHtml.DecodeClipboardBytes(bytes);
-
-            return await data.TryGetValueAsync(DataFormat.CreateStringPlatformFormat("HTML Format"));
         }
     }
 
