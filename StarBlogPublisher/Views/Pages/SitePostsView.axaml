@@ -64,10 +64,10 @@
                                                 <fi:FluentIcon Grid.Column="1" Icon="ChevronDown" IconVariant="Regular" FontSize="14" VerticalAlignment="Center"
                                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                             </Grid>
-                                            <Button.Flyout><Flyout Placement="BottomEdgeAlignedLeft">
+                                            <Button.Flyout><Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="CategoryFlyout">
                                                 <controls:CategoryPicker Categories="{Binding CategoryFilters}" SelectedCategory="{Binding SelectedCategoryFilter, Mode=TwoWay}"
                                                                          RefreshCommand="{Binding LoadFiltersCommand}" IsRefreshing="{Binding IsLoadingCategories}"
-                                                                         ShowManagementActions="False" SelectionDescription="选择分类以筛选站点文章" />
+                                                                         ShowManagementActions="False" AutomationProperties.HelpText="选择分类以筛选站点文章" />
                                             </Flyout></Button.Flyout>
                                         </Button>
                                     </StackPanel>

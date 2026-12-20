@@ -3,59 +3,69 @@
              xmlns:controls="using:StarBlogPublisher.Views.Controls"
              xmlns:models="using:StarBlogPublisher.Models"
              xmlns:fi="using:FluentIcons.Avalonia.Fluent"
-             x:Name="PickerRoot" Width="320"
+             x:Name="PickerRoot" Width="312"
              x:Class="StarBlogPublisher.Views.Controls.CategoryPicker"
              x:DataType="controls:CategoryPicker">
     <UserControl.Styles>
-        <Style Selector="Button.CategoryPickerItem">
+        <Style Selector="Button.CategoryPickerItem, Button.CategoryAction">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="CornerRadius" Value="4" />
-            <Setter Property="Padding" Value="6,5" />
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style Selector="Button.CategoryPickerItem">
+            <Setter Property="Padding" Value="4,2" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         </Style>
     </UserControl.Styles>
-    <Border Classes="Card" Padding="12" CornerRadius="8">
-        <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <StackPanel Spacing="2">
-                    <TextBlock Text="选择分类" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding #PickerRoot.SelectionDescription}" FontSize="11"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                </StackPanel>
-                <Button Grid.Column="1" Classes="Icon" Command="{Binding #PickerRoot.RefreshCommand}"
-                        IsEnabled="{Binding !#PickerRoot.IsRefreshing}" ToolTip.Tip="刷新分类" AutomationProperties.Name="刷新分类">
-                    <fi:FluentIcon Icon="ArrowClockwise" IconVariant="Regular" FontSize="14" />
-                </Button>
-            </Grid>
-            <TextBox x:Name="CategorySearch" Grid.Row="1" PlaceholderText="搜索分类"
-                     Text="{Binding #PickerRoot.CategorySearchText, Mode=TwoWay}" AutomationProperties.Name="搜索分类" />
-            <TreeView x:Name="CategoryTree" Grid.Row="2"
-                      ItemsSource="{Binding #PickerRoot.FilteredCategories}"
-                      SelectedItem="{Binding #PickerRoot.SelectedCategory, Mode=OneWay}"
-                      MinHeight="180" MaxHeight="280" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                <TreeView.ItemTemplate>
-                    <TreeDataTemplate DataType="models:Category" ItemsSource="{Binding Nodes}">
-                        <Button Classes="CategoryPickerItem" Click="OnCategoryClicked">
-                            <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" />
-                        </Button>
-                    </TreeDataTemplate>
-                </TreeView.ItemTemplate>
-            </TreeView>
-            <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding #PickerRoot.ShowManagementActions}">
-                <Button HorizontalAlignment="Stretch" Command="{Binding #PickerRoot.ShowAddCategoryCommand}"
+    <Grid RowDefinitions="Auto,*,Auto">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" Margin="0,0,0,6">
+            <TextBox x:Name="CategorySearch" PlaceholderText="搜索分类" FontSize="13"
+                     Text="{Binding #PickerRoot.CategorySearchText, Mode=TwoWay}" AutomationProperties.Name="搜索分类">
+                <TextBox.InnerLeftContent>
+                    <fi:FluentIcon Icon="Search" FontSize="15" Margin="9,0,0,0" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </TextBox.InnerLeftContent>
+            </TextBox>
+            <Button Grid.Column="1" Classes="CategoryAction" Width="32" Height="32"
+                    Command="{Binding #PickerRoot.RefreshCommand}" IsEnabled="{Binding !#PickerRoot.IsRefreshing}"
+                    ToolTip.Tip="刷新分类" AutomationProperties.Name="刷新分类">
+                <fi:FluentIcon Icon="ArrowClockwise" FontSize="16" />
+            </Button>
+        </Grid>
+        <TreeView x:Name="CategoryTree" Grid.Row="1"
+                  ItemsSource="{Binding #PickerRoot.FilteredCategories}"
+                  SelectedItem="{Binding #PickerRoot.SelectedCategory, Mode=OneWay}"
+                  MinHeight="96" MaxHeight="280" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <TreeView.ItemTemplate>
+                <TreeDataTemplate DataType="models:Category" ItemsSource="{Binding Nodes}">
+                    <Button Classes="CategoryPickerItem" Click="OnCategoryClicked">
+                        <TextBlock Text="{Binding DisplayName}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                    </Button>
+                </TreeDataTemplate>
+            </TreeView.ItemTemplate>
+        </TreeView>
+        <Border Grid.Row="2" Margin="0,6,0,0" Padding="0,6,0,0" BorderThickness="0,1,0,0"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" IsVisible="{Binding #PickerRoot.ShowManagementActions}">
+            <Grid ColumnDefinitions="*,Auto">
+                <Button Classes="CategoryAction" Command="{Binding #PickerRoot.ShowAddCategoryCommand}"
                         IsEnabled="{Binding #PickerRoot.CanManageCategories}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
-                        <fi:FluentIcon Icon="Add" IconVariant="Regular" FontSize="14" />
+                        <fi:FluentIcon Icon="Add" FontSize="16" VerticalAlignment="Center" />
                         <TextBlock Text="新建分类" />
                     </StackPanel>
                 </Button>
-                <Button Grid.Column="1" Classes="Icon" Command="{Binding #PickerRoot.ShowWordCloudCommand}"
+                <Button Grid.Column="1" Classes="CategoryAction" Command="{Binding #PickerRoot.ShowWordCloudCommand}"
                         IsEnabled="{Binding #PickerRoot.CanManageCategories}" ToolTip.Tip="查看词云">
-                    <fi:FluentIcon Icon="Cloud" IconVariant="Regular" FontSize="14" />
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <fi:FluentIcon Icon="Cloud" FontSize="16" VerticalAlignment="Center" />
+                        <TextBlock Text="词云" />
+                    </StackPanel>
                 </Button>
             </Grid>
-        </Grid>
-    </Border>
+        </Border>
+    </Grid>
 </UserControl>

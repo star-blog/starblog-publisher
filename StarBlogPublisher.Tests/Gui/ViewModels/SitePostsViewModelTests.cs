@@ -158,7 +158,7 @@ public class SitePostsViewModelTests {
             vm.CategoryFilters.Should().HaveCount(2); // All-categories entry plus one tree root.
             vm.CategoryFilters[1].Nodes.Should().ContainSingle().Which.Should().BeSameAs(child);
             vm.SelectedCategoryFilter.Should().BeSameAs(child);
-            vm.CategorySelectionText.Should().Be("Child");
+            vm.CategorySelectionText.Should().Be("Root / Child");
             vm.IsLoadingCategories.Should().BeFalse();
         }
         finally { GlobalState.Instance.Logout(); }

@@ -39,17 +39,28 @@ public static partial class GuiHost {
     public static void ToastInfo(string title, string content) =>
         ShowFeedback(title, content, FAInfoBarSeverity.Informational, TimeSpan.FromSeconds(4));
 
-    public static void ToastSuccess(string title, string content) =>
-        ShowFeedback(title, content, FAInfoBarSeverity.Success, TimeSpan.FromSeconds(4));
+    public static void ToastSuccess(string title, string content, bool notifyWhenBackgrounded = false) =>
+        ShowFeedback(
+            title,
+            content,
+            FAInfoBarSeverity.Success,
+            notifyWhenBackgrounded ? TimeSpan.FromSeconds(8) : TimeSpan.FromSeconds(4),
+            notifyWhenBackgrounded);
 
     public static void ToastWarning(string title, string content) =>
         ShowFeedback(title, content, FAInfoBarSeverity.Warning, TimeSpan.FromSeconds(5));
 
-    public static void ToastError(string title, string content) =>
-        ShowFeedback(title, content, FAInfoBarSeverity.Error, TimeSpan.FromSeconds(12));
+    public static void ToastError(string title, string content, bool notifyWhenBackgrounded = false) =>
+        ShowFeedback(title, content, FAInfoBarSeverity.Error, TimeSpan.FromSeconds(12), notifyWhenBackgrounded);
 
-    private static void ShowFeedback(string title, string content, FAInfoBarSeverity severity, TimeSpan duration) {
+    private static void ShowFeedback(
+        string title,
+        string content,
+        FAInfoBarSeverity severity,
+        TimeSpan duration,
+        bool notifyWhenBackgrounded = false) {
         Dispatcher.UIThread.Post(() => {
+            MaybeShowSystemNotification(title, content, severity, notifyWhenBackgrounded);
             if (_feedbackBar == null) return;
 
             EnsureCopyActionButton(_feedbackBar);
@@ -112,6 +123,23 @@ public static partial class GuiHost {
     private static void CloseFeedback(object? sender, EventArgs e) {
         _feedbackTimer?.Stop();
         if (_feedbackBar != null) _feedbackBar.IsOpen = false;
+    }
+
+    private static void MaybeShowSystemNotification(
+        string title,
+        string content,
+        FAInfoBarSeverity severity,
+        bool notifyWhenBackgrounded) {
+        var window = GetMainWindow();
+        if (!SystemNotificationService.ShouldShow(
+                notifyWhenBackgrounded,
+                window != null,
+                window?.IsActive == true,
+                window?.WindowState ?? WindowState.Normal)) {
+            return;
+        }
+
+        SystemNotificationService.Show(title, content, severity);
     }
 
     public static async Task AlertAsync(string title, string message, NotificationType type = NotificationType.Information) {

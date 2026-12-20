@@ -11,6 +11,7 @@ using StarBlogPublisher.Models;
 using StarBlogPublisher.Models.Dtos;
 using StarBlogPublisher.Services;
 using StarBlogPublisher.Services.Application;
+using StarBlogPublisher.Utils;
 
 namespace StarBlogPublisher.ViewModels;
 
@@ -58,7 +59,7 @@ public partial class SitePostEditorViewModel : ViewModelBase {
     public bool CanSave => CanEdit && !string.IsNullOrWhiteSpace(Title) && !string.IsNullOrWhiteSpace(Content) && SelectedCategory is { Id: > 0 };
     public string SaveStateText => !IsLoaded ? "尚未加载文章" : IsDirty ? "有未保存的修改" : "已与站点同步";
     public string PublishLabel => IsPublish ? "更新文章" : "发布文章";
-    public string CategorySelectionText => SelectedCategory?.DisplayName ?? "选择文章分类";
+    public string CategorySelectionText => CategoryTreeHelper.SelectionText(Categories, SelectedCategory, "选择文章分类");
 
     partial void OnTitleChanged(string value) => NotifyEditorState();
     partial void OnSummaryChanged(string value) => NotifyEditorState();

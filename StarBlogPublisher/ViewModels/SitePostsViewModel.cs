@@ -10,6 +10,7 @@ using StarBlogPublisher.Models;
 using StarBlogPublisher.Models.Dtos;
 using StarBlogPublisher.Services;
 using StarBlogPublisher.Services.Application;
+using StarBlogPublisher.Utils;
 
 namespace StarBlogPublisher.ViewModels;
 
@@ -68,7 +69,7 @@ public partial class SitePostsViewModel : PageViewModelBase {
     public bool HasSelectedPost => SelectedPost != null && !IsBusy;
     public bool NeedsLogin => !_shell.IsUserLoggedIn;
     public bool HasPosts => Posts.Count > 0;
-    public string CategorySelectionText => SelectedCategoryFilter?.DisplayName ?? "全部分类";
+    public string CategorySelectionText => CategoryTreeHelper.SelectionText(CategoryFilters, SelectedCategoryFilter, "全部分类");
     public bool ShowEmptyState => !IsBusy && !HasPosts;
     public bool HasActiveFilters => !string.IsNullOrWhiteSpace(SearchText)
         || SelectedCategoryFilter?.Id > 0 || SelectedStatusFilter?.IsPublish != null;

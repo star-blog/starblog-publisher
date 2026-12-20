@@ -32,8 +32,6 @@ public partial class CategoryPicker : UserControl {
         AvaloniaProperty.Register<CategoryPicker, ICommand?>(nameof(ShowAddCategoryCommand));
     public static readonly StyledProperty<ICommand?> ShowWordCloudCommandProperty =
         AvaloniaProperty.Register<CategoryPicker, ICommand?>(nameof(ShowWordCloudCommand));
-    public static readonly StyledProperty<string> SelectionDescriptionProperty =
-        AvaloniaProperty.Register<CategoryPicker, string>(nameof(SelectionDescription), "选择后会保留在当前文章中");
 
     public IEnumerable<Category>? Categories { get => GetValue(CategoriesProperty); set => SetValue(CategoriesProperty, value); }
     public Category? SelectedCategory { get => GetValue(SelectedCategoryProperty); set => SetValue(SelectedCategoryProperty, value); }
@@ -45,12 +43,11 @@ public partial class CategoryPicker : UserControl {
     public bool CanManageCategories { get => GetValue(CanManageCategoriesProperty); set => SetValue(CanManageCategoriesProperty, value); }
     public ICommand? ShowAddCategoryCommand { get => GetValue(ShowAddCategoryCommandProperty); set => SetValue(ShowAddCategoryCommandProperty, value); }
     public ICommand? ShowWordCloudCommand { get => GetValue(ShowWordCloudCommandProperty); set => SetValue(ShowWordCloudCommandProperty, value); }
-    public string SelectionDescription { get => GetValue(SelectionDescriptionProperty); set => SetValue(SelectionDescriptionProperty, value); }
     private INotifyCollectionChanged? _observedCategories;
 
     public CategoryPicker() {
         InitializeComponent();
-        CategoryTree.Loaded += (_, _) => ExpandMatchingBranches();
+        CategoryTree.Loaded += (_, _) => Dispatcher.UIThread.Post(RevealSelection, DispatcherPriority.Loaded);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
@@ -64,6 +61,8 @@ public partial class CategoryPicker : UserControl {
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) {
         base.OnAttachedToVisualTree(e);
+        if (SelectedCategory != null && !string.IsNullOrEmpty(CategorySearchText))
+            SetCurrentValue(CategorySearchTextProperty, string.Empty);
         ObserveCategories();
         RefreshTree();
     }
@@ -85,7 +84,7 @@ public partial class CategoryPicker : UserControl {
     private void RefreshTree() {
         FilteredCategories = string.IsNullOrWhiteSpace(CategorySearchText) ? Categories
             : CategoryTreeHelper.Filter(Categories, CategorySearchText.Trim());
-        Dispatcher.UIThread.Post(ExpandMatchingBranches, DispatcherPriority.Loaded);
+        if (IsLoaded) Dispatcher.UIThread.Post(RevealSelection, DispatcherPriority.Loaded);
     }
 
     private void OnCategoryClicked(object? sender, RoutedEventArgs e) {
@@ -94,8 +93,25 @@ public partial class CategoryPicker : UserControl {
         }
     }
 
-    private void ExpandMatchingBranches() {
-        if (!string.IsNullOrWhiteSpace(CategorySearchText)) ExpandContainers(CategoryTree);
+    private void RevealSelection() {
+        if (!CategoryTree.IsLoaded) return;
+        if (!string.IsNullOrWhiteSpace(CategorySearchText)) {
+            ExpandContainers(CategoryTree);
+            return;
+        }
+        if (SelectedCategory == null) return;
+        var path = CategoryTreeHelper.FindPath(Categories, SelectedCategory.Id);
+        ItemsControl parent = CategoryTree;
+        for (var i = 0; i < path.Count; i++) {
+            if (parent.ContainerFromItem(path[i]) is not TreeViewItem item) return;
+            if (i == path.Count - 1) {
+                item.BringIntoView();
+                return;
+            }
+            item.IsExpanded = true;
+            item.UpdateLayout();
+            parent = item;
+        }
     }
 
     private static void ExpandContainers(ItemsControl itemsControl) {
