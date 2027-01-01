@@ -46,14 +46,15 @@ public partial class WeChatViewModel : PageViewModelBase {
     private bool _suppressTitleCustomization;
     private bool _titleCustomized;
     private bool _loadingAccounts;
+    private string? _appliedThemeAccountId;
 
     public WeChatViewModel(IHttpClientFactory httpClientFactory) : base("公众号排版", Icon.Mail) {
         _httpClientFactory = httpClientFactory;
         _publishService = new WeChatDraftPublishApplicationService(httpClientFactory);
         _coverImageService = new WeChatCoverImageService(httpClientFactory);
         Themes = new ObservableCollection<WeChatTheme>(WeChatFormattingService.Themes);
-        SelectedTheme = WeChatThemeCatalog.Resolve(AppSettings.Instance.WeChatDefaultTheme);
         LoadWeChatAccounts();
+        SelectedTheme ??= WeChatThemeCatalog.Resolve(AppSettings.Instance.WeChatDefaultTheme);
         SelectedCoverSource = CoverSources.First(source => source.Id == "random");
         SelectedCoverSize = CoverSizes[0];
         SelectedRandomCoverProvider = RandomCoverProviders[0];
@@ -181,6 +182,7 @@ public partial class WeChatViewModel : PageViewModelBase {
     }
 
     partial void OnSelectedThemeChanged(WeChatTheme? value) {
+        if (value != null && !_loadingAccounts) PersistSelectedTheme();
         if (value != null && HasArticle) GenerateFormat();
     }
 
@@ -201,6 +203,8 @@ public partial class WeChatViewModel : PageViewModelBase {
                 settings.Save();
             }
         }
+
+        if (value?.Id != _appliedThemeAccountId) ApplyAccountDefaultTheme(value);
 
         if (!_loadingAccounts && HasArticle) GenerateFormat();
     }
@@ -390,7 +394,7 @@ public partial class WeChatViewModel : PageViewModelBase {
             WordCount = result.WordCount;
             FormattedHtml = result.Html;
             RefreshPreview();
-            AppSettings.Instance.WeChatDefaultTheme = SelectedTheme.Id;
+            PersistSelectedTheme();
             SetStatus($"已按“{SelectedTheme.Name}”生成排版（约 {WordCount} 字）{ChromeStatus(account)}");
         }
         catch (Exception ex) {
@@ -583,6 +587,22 @@ public partial class WeChatViewModel : PageViewModelBase {
     }
 
     private void ApplySyncedAuthor(string author) => Author = author ?? string.Empty;
+
+    private void ApplyAccountDefaultTheme(WeChatAccountProfile? account) {
+        _appliedThemeAccountId = account?.Id;
+        if (account == null) return;
+        SelectedTheme = WeChatThemeCatalog.Resolve(AppSettings.Instance.ResolveWeChatTheme(account));
+    }
+
+    private void PersistSelectedTheme() {
+        if (SelectedTheme == null) return;
+        var themeId = SelectedTheme.Id;
+        var settings = AppSettings.Instance;
+        if (SelectedWeChatAccount == null) return;
+        SelectedWeChatAccount.DefaultTheme = themeId;
+        var live = settings.WeChatAccounts.FirstOrDefault(item => item.Id == SelectedWeChatAccount.Id);
+        if (live != null) live.DefaultTheme = themeId;
+    }
 
     private void LoadWeChatAccounts() {
         var settings = AppSettings.Instance;
