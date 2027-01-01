@@ -36,6 +36,7 @@
         <!-- Keep the GUI assembly. FluentAvalonia / AvaloniaEdit / FluentIcons
              stay reachable from compiled XAML and explicit ViewLocator mappings. -->
         <TrimmerRootAssembly Include="StarBlogPublisher" />
+        <TrimmerRootAssembly Include="FluentIcons.Resources.Avalonia" />
     </ItemGroup>
 
     <ItemGroup>
@@ -46,6 +47,12 @@
 
     <ItemGroup>
         <ProjectReference Include="..\StarBlogPublisher.Core\StarBlogPublisher.Core.csproj" />
+        <!-- Unsigned type-forwarder named SkiaSharp.dll. Extern alias avoids CS0433
+             against SimdSkia.Compatibility; FA's compiled IL still binds the simple name. -->
+        <ProjectReference Include="..\tools\SkiaSharp.Forwarder\SkiaSharp.Forwarder.csproj">
+            <Aliases>skiaidentity</Aliases>
+        </ProjectReference>
+        <ProjectReference Include="..\tools\FluentIcons.Resources.Stub\FluentIcons.Resources.Stub.csproj" />
     </ItemGroup>
 
     <ItemGroup>
@@ -58,6 +65,8 @@
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
         <PackageReference Include="FluentAvaloniaUI" Version="3.1.0" />
         <PackageReference Include="FluentIcons.Avalonia.Fluent" Version="2.1.339.1" />
+        <!-- Replace CFF/WOFF icon fonts with tiny glyf stand-ins so SimdSkia can load them. -->
+        <PackageReference Include="FluentIcons.Resources.Avalonia" Version="2.1.339.1" ExcludeAssets="all" PrivateAssets="all" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
         <!-- FluentAvaloniaUI still depends on Avalonia.Skia. Keep FA, drop native Skia. -->
         <PackageReference Include="Avalonia.Skia" Version="12.1.0" ExcludeAssets="all" PrivateAssets="all" />

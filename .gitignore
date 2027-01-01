@@ -1,6 +1,8 @@
 docs/References
 output/
 dist/
+# SimdSkia experiment: glyf stand-ins generated from Windows fonts at build.
+tools/FluentIcons.Resources.Stub/Assets/*.otf
 bin/
 obj/
 temp/

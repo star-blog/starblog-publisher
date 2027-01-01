@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>FluentIcons.Resources.Avalonia</AssemblyName>
+    <AssemblyVersion>2.1.339.1</AssemblyVersion>
+    <FileVersion>2.1.339.1</FileVersion>
+    <Version>2.1.339.1</Version>
+    <RootNamespace>FluentIcons.Resources.Avalonia</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsAotCompatible>true</IsAotCompatible>
+    <IsTrimmable>false</IsTrimmable>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.2" />
+    <PackageReference Include="FluentIcons.Common" Version="2.1.339.1" />
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+  <Target Name="GenerateGlyfIconFonts" BeforeTargets="ResolveAvaloniaResources;BeforeBuild">
+    <MakeDir Directories="$(MSBuildProjectDirectory)\Assets" />
+    <Exec Command="dotnet run --project &quot;$(MSBuildProjectDirectory)\..\TinyGlyfFont\TinyGlyfFont.csproj&quot; -c Release --no-launch-profile -- &quot;$(MSBuildProjectDirectory)\Assets&quot;" />
+  </Target>
+</Project>

@@ -5,6 +5,7 @@ using FluentAvalonia.UI;
 using FluentAvalonia.UI.Windowing;
 using System;
 using System.IO;
+using System.Reflection;
 using SimdSkia.Avalonia;
 using StarBlogPublisher.Services;
 
@@ -14,6 +15,7 @@ public sealed class Program {
     [STAThread]
     public static void Main(string[] args) {
         StartupLog.Mark("main_enter");
+        AppDomain.CurrentDomain.AssemblyResolve += ResolveSkiaSharpForwarder;
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
             LogCrash("domain", e.ExceptionObject as Exception);
         try {
@@ -61,7 +63,19 @@ public sealed class Program {
         _ = typeof(FALocalizationHelper).Assembly;
         _ = typeof(TextEditor).Assembly;
         _ = typeof(FluentIcons.Avalonia.Fluent.SymbolIcon).Assembly;
+        _ = typeof(FluentIcons.Resources.Avalonia.TypefaceManager).Assembly;
         StartupLog.Mark("aot_assemblies_primed");
+    }
+
+    private static Assembly? ResolveSkiaSharpForwarder(object? sender, ResolveEventArgs args) {
+        var name = new AssemblyName(args.Name).Name;
+        if (!string.Equals(name, "SkiaSharp", StringComparison.OrdinalIgnoreCase)) {
+            return null;
+        }
+
+        var dir = AppContext.BaseDirectory;
+        var path = Path.Combine(dir, "SkiaSharp.dll");
+        return File.Exists(path) ? Assembly.LoadFrom(path) : null;
     }
 
     private static void LogCrash(string source, Exception? ex) {

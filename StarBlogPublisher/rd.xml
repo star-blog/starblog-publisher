@@ -3,6 +3,7 @@
     <!-- Keep the GUI assembly. Avalonia / FluentAvalonia are left to the
          trimmer; compiled bindings plus TrimmerRootAssembly cover the shell. -->
     <Assembly Name="StarBlogPublisher" Dynamic="Required All" />
+    <Assembly Name="FluentIcons.Resources.Avalonia" Dynamic="Required All" />
 
     <Assembly Name="Refit" Dynamic="Required All" />
     <Assembly Name="Newtonsoft.Json" Dynamic="Required All" />
