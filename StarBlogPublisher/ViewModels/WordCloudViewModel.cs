@@ -1,13 +1,7 @@
 using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Net.Http;
 using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Sdcb.WordClouds;
-using SkiaSharp;
 using StarBlogPublisher.Services;
 
 namespace StarBlogPublisher.ViewModels;
@@ -22,61 +16,28 @@ public partial class WordCloudViewModel : ViewModelBase {
         _ = GenerateWordCloudImage();
     }
 
-    private async Task<List<WordScore>?> GetWordScores() {
-        try {
-            var response = await ApiService.Instance.Categories.GetWordCloud();
-            if (response == null) {
-                throw new Exception("获取词云数据失败：服务器返回数据为空");
-            }
-
-            var originalScores = response.Select(e => new WordScore(Score: e.Count, Word: e.Name)).ToList();
-            var extendedScores = new List<WordScore>();
-            foreach (var score in originalScores) {
-                for (var i = 0; i < 10; i++) {
-                    extendedScores.Add(score);
-                }
-            }
-
-            return extendedScores;
-        }
-        catch (Exception e) {
-            HasError = true;
-            ErrorMessage = $"获取词云数据失败：{e.Message}";
-            return null;
-        }
-    }
-
     private async Task GenerateWordCloudImage() {
         IsLoading = true;
         HasError = false;
         ErrorMessage = string.Empty;
 
         try {
-            var wordScores = await GetWordScores();
-            if (wordScores == null || !wordScores.Any()) {
+            var response = await ApiService.Instance.Categories.GetWordCloud();
+            if (response == null || response.Count == 0) {
                 HasError = true;
                 ErrorMessage = "没有可用的词云数据";
                 return;
             }
 
-            var wc = WordCloud.Create(new WordCloudOptions(900, 900, wordScores) {
-                FontManager = new FontManager([SKTypeface.FromFamilyName("Times New Roman")]),
-                Mask = MaskOptions.CreateWithForegroundColor(SKBitmap.Decode(
-                        await new HttpClient().GetByteArrayAsync(
-                            "https://io.starworks.cc:88/cv-public/2024/alice_mask.png")
-                    ),
-                    SKColors.White
-                )
-            });
-
-            using var skImage = wc.ToSKBitmap();
-            using var data = skImage.Encode(SKEncodedImageFormat.Png, 100);
-            using var stream = new MemoryStream(data.ToArray());
-            WordCloudImage = new Bitmap(stream);
+            // Sdcb.WordCloud is compiled against the native SkiaSharp assembly identity.
+            // SimdSkia's SK* facade cannot satisfy that reference, so this experiment
+            // keeps the dialog and API fetch and skips the native layout engine.
+            HasError = true;
+            ErrorMessage = $"已获取 {response.Count} 个词条。词云绘制依赖 Sdcb.WordCloud（原版 SkiaSharp），SimdSkia 实验暂未接入。";
         }
         catch (Exception ex) {
             HasError = true;
-            ErrorMessage = $"生成词云图片失败：{ex.Message}";
+            ErrorMessage = $"获取词云数据失败：{ex.Message}";
         }
         finally {
             IsLoading = false;

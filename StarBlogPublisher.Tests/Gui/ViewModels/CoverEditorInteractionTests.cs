@@ -7,7 +7,7 @@ using StarBlogPublisher.ViewModels;
 namespace StarBlogPublisher.Tests.Gui.ViewModels;
 
 public sealed class CoverEditorInteractionTests {
-    static CoverEditorInteractionTests() => Avalonia.Skia.SkiaPlatform.Initialize();
+    static CoverEditorInteractionTests() => StarBlogPublisher.Tests.Gui.AvaloniaHeadless.Ensure();
     [Fact] public void AiEntrypoint_OpensBackgroundContextWithoutChangingDesign() {
         using var vm = new CoverStudioViewModel(Mock.Of<IHttpClientFactory>(), "标题", _ => {}) { InspectorTab = 3 };
         vm.IsBackgroundSelection.Should().BeTrue(); vm.IsAiExpanded.Should().BeTrue(); vm.Session.State.Should().BeNull();

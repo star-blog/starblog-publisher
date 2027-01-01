@@ -8,7 +8,7 @@ using StarBlogPublisher.ViewModels;
 namespace StarBlogPublisher.Tests.Gui.ViewModels;
 
 public class CoverStudioViewModelTests {
-    static CoverStudioViewModelTests() => Avalonia.Skia.SkiaPlatform.Initialize();
+    static CoverStudioViewModelTests() => StarBlogPublisher.Tests.Gui.AvaloniaHeadless.Ensure();
     [Fact]
     public async Task PointerInteraction_ReusesLayersAndCommitsOnlyOnce_AndEscapeDiscards() {
         using var studio = new CoverStudioViewModel(Mock.Of<IHttpClientFactory>(), "移动标题", _ => { });

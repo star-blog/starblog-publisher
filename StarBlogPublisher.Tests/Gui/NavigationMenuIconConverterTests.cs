@@ -1,4 +1,3 @@
-using Avalonia;
 using FluentAssertions;
 using FluentAvalonia.UI.Controls;
 using FluentIcons.Avalonia.Fluent;
@@ -9,14 +8,7 @@ using AppShellPageId = StarBlogPublisher.ViewModels.ShellPageId;
 namespace StarBlogPublisher.Tests.Gui;
 
 public class NavigationMenuIconConverterTests {
-    static NavigationMenuIconConverterTests() {
-        if (Application.Current != null) return;
-        AppBuilder.Configure<Application>()
-            .UseWin32()
-            .UseSkia()
-            .UseHarfBuzz()
-            .SetupWithoutStarting();
-    }
+    static NavigationMenuIconConverterTests() => AvaloniaHeadless.Ensure();
 
     [Fact]
     public void Convert_WeChatTag_UsesWeChatMark() {

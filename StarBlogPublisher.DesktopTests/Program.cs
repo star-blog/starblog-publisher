@@ -45,7 +45,7 @@ internal static class Program {
         }, null, TimeSpan.FromSeconds(watchdogSeconds), Timeout.InfiniteTimeSpan);
         try {
             var lifetime = new ClassicDesktopStyleApplicationLifetime { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-            AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont().SetupWithLifetime(lifetime);
+            StarBlogPublisher.Program.BuildAvaloniaApp().SetupWithLifetime(lifetime);
             var window = (MainWindow)lifetime.MainWindow!;
             var shell = (MainWindowViewModel)window.DataContext!;
             window.Width = 1280; window.Height = 800;

@@ -12,6 +12,7 @@ public static class AppThemeService {
     public static void Apply(ThemeMode mode) {
         var app = Avalonia.Application.Current;
         if (app == null) return;
+        if (!Avalonia.Threading.Dispatcher.UIThread.CheckAccess()) return;
 
         var followSystem = mode == ThemeMode.System;
         var fluentTheme = app.Styles.OfType<FluentAvaloniaTheme>().FirstOrDefault();
@@ -30,6 +31,9 @@ public static class AppThemeService {
     public static bool ResolveEffectiveIsDark(ThemeMode mode) {
         if (mode == ThemeMode.Light) return false;
         if (mode == ThemeMode.Dark) return true;
-        return Avalonia.Application.Current?.ActualThemeVariant == ThemeVariant.Dark;
+        var app = Avalonia.Application.Current;
+        if (app is null) return false;
+        if (!Avalonia.Threading.Dispatcher.UIThread.CheckAccess()) return false;
+        return app.ActualThemeVariant == ThemeVariant.Dark;
     }
 }

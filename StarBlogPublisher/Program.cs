@@ -1,40 +1,50 @@
 using Avalonia;
-#if !WINDOWS_NO_INTER_FONT
-using Avalonia.Media;
-#endif
+using Avalonia.Threading;
 using AvaloniaEdit;
 using FluentAvalonia.UI;
 using FluentAvalonia.UI.Windowing;
 using System;
+using System.IO;
+using SimdSkia.Avalonia;
 using StarBlogPublisher.Services;
 
 namespace StarBlogPublisher;
 
-sealed class Program {
+public sealed class Program {
     [STAThread]
     public static void Main(string[] args) {
         StartupLog.Mark("main_enter");
-        BuildAvaloniaApp()
-            .StartWithClassicDesktopLifetime(args);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            LogCrash("domain", e.ExceptionObject as Exception);
+        try {
+            BuildAvaloniaApp()
+                .StartWithClassicDesktopLifetime(args);
+        }
+        catch (Exception ex) {
+            LogCrash("main", ex);
+            throw;
+        }
     }
 
     public static AppBuilder BuildAvaloniaApp() {
         var appBuilder = AppBuilder.Configure<App>()
-            .UsePlatformDetect()
+            .UseSimdSkiaDesktop(options => {
+                options.UseCpu();
+                var fonts = Environment.GetFolderPath(Environment.SpecialFolder.Fonts);
+                foreach (var name in new[] { "segoeui.ttf", "segoeuib.ttf", "msyh.ttc", "msyhbd.ttc", "msyh.ttf" }) {
+                    var path = Path.Combine(fonts, name);
+                    if (File.Exists(path)) options.FontFiles.Add(path);
+                }
+            })
             // Prime satellite UI assemblies before FALocalizationHelper / theme fonts resolve avares://.
-            .AfterPlatformServicesSetup(_ => PrimeAotAssemblies());
+            .AfterPlatformServicesSetup(_ => {
+                PrimeAotAssemblies();
+                Dispatcher.UIThread.UnhandledException += (_, e) =>
+                    LogCrash("dispatcher", e.Exception);
+            });
 
 #if DEBUG
         appBuilder = appBuilder.LogToTrace();
-#endif
-
-#if !WINDOWS_NO_INTER_FONT
-        if (!OperatingSystem.IsWindows()) {
-            appBuilder = appBuilder.WithInterFont()
-                .With(new FontManagerOptions {
-                    DefaultFamilyName = "fonts:Inter#Inter"
-                });
-        }
 #endif
 
         StartupLog.Mark("avalonia_builder_ready");
@@ -52,5 +62,20 @@ sealed class Program {
         _ = typeof(TextEditor).Assembly;
         _ = typeof(FluentIcons.Avalonia.Fluent.SymbolIcon).Assembly;
         StartupLog.Mark("aot_assemblies_primed");
+    }
+
+    private static void LogCrash(string source, Exception? ex) {
+        try {
+            var dir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "StarBlogPublisher");
+            Directory.CreateDirectory(dir);
+            File.AppendAllText(
+                Path.Combine(dir, "simdskia-crash.log"),
+                $"{DateTime.UtcNow:O} {source}{Environment.NewLine}{ex}{Environment.NewLine}{Environment.NewLine}");
+        }
+        catch {
+            // Experiment diagnostics must not throw during crash reporting.
+        }
     }
 }
