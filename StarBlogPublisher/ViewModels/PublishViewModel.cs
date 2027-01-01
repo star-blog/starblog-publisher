@@ -637,12 +637,6 @@ public partial class PublishViewModel : PageViewModelBase {
     }
 
     [RelayCommand]
-    private async Task ShowWordCloud() {
-        if (!IsLoggedIn) return;
-        await GuiHost.ShowContentAsync(new WordCloudViewModel(), "词云");
-    }
-
-    [RelayCommand]
     private async Task ShowAddCategory() {
         if (!IsLoggedIn) return;
         await GuiHost.ShowContentAsync(

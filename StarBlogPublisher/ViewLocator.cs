@@ -31,7 +31,6 @@ public class ViewLocator : IDataTemplate {
                 CoverStudioViewModel => new CoverStudioView(),
                 CoverPromptViewModel => new CoverPromptView(),
                 ImageGalleryViewModel => new ImageGalleryView(),
-                WordCloudViewModel => new WordCloudView(),
                 PublishResultViewModel => new PublishResultView(),
                 PublicationReviewViewModel => new PublicationReviewView(),
                 AiMetadataDraftViewModel => new AiMetadataDraftView(),

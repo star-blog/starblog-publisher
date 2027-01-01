@@ -167,7 +167,6 @@
                                                          RefreshCommand="{Binding RefreshCategoriesCommand}"
                                                          IsRefreshing="{Binding IsRefreshingCategories}"
                                                          ShowAddCategoryCommand="{Binding ShowAddCategoryCommand}"
-                                                         ShowWordCloudCommand="{Binding ShowWordCloudCommand}"
                                                          CanManageCategories="{Binding IsLoggedIn}" />
                             </Flyout>
                         </Button.Flyout>

@@ -30,8 +30,6 @@ public partial class CategoryPicker : UserControl {
         AvaloniaProperty.Register<CategoryPicker, bool>(nameof(CanManageCategories));
     public static readonly StyledProperty<ICommand?> ShowAddCategoryCommandProperty =
         AvaloniaProperty.Register<CategoryPicker, ICommand?>(nameof(ShowAddCategoryCommand));
-    public static readonly StyledProperty<ICommand?> ShowWordCloudCommandProperty =
-        AvaloniaProperty.Register<CategoryPicker, ICommand?>(nameof(ShowWordCloudCommand));
     public static readonly StyledProperty<string> SelectionDescriptionProperty =
         AvaloniaProperty.Register<CategoryPicker, string>(nameof(SelectionDescription), "选择后会保留在当前文章中");
 
@@ -44,7 +42,6 @@ public partial class CategoryPicker : UserControl {
     public bool ShowManagementActions { get => GetValue(ShowManagementActionsProperty); set => SetValue(ShowManagementActionsProperty, value); }
     public bool CanManageCategories { get => GetValue(CanManageCategoriesProperty); set => SetValue(CanManageCategoriesProperty, value); }
     public ICommand? ShowAddCategoryCommand { get => GetValue(ShowAddCategoryCommandProperty); set => SetValue(ShowAddCategoryCommandProperty, value); }
-    public ICommand? ShowWordCloudCommand { get => GetValue(ShowWordCloudCommandProperty); set => SetValue(ShowWordCloudCommandProperty, value); }
     public string SelectionDescription { get => GetValue(SelectionDescriptionProperty); set => SetValue(SelectionDescriptionProperty, value); }
     private INotifyCollectionChanged? _observedCategories;
 
