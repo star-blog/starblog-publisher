@@ -48,6 +48,7 @@ public partial class SettingsViewModel : PageViewModelBase {
     [ObservableProperty] private string _weChatHeaderHtml = string.Empty;
     [ObservableProperty] private string _weChatFooterHtml = string.Empty;
     [ObservableProperty] private string _weChatDefaultTheme = "newspaper";
+    [ObservableProperty] private string _weChatAccountTheme = "newspaper";
     [ObservableProperty] private ObservableCollection<WeChatAccountProfile> _weChatAccounts = new();
     [ObservableProperty] private WeChatAccountProfile? _currentWeChatAccount;
     [ObservableProperty]
@@ -289,6 +290,7 @@ public partial class SettingsViewModel : PageViewModelBase {
             WeChatAuthor = account.Author;
             WeChatHeaderHtml = account.HeaderHtml;
             WeChatFooterHtml = account.FooterHtml;
+            WeChatAccountTheme = AppSettings.Instance.ResolveWeChatTheme(account);
             UseWeChatRelay = !string.Equals(account.ApiBaseUrl.TrimEnd('/'), WeChatHttpClientRegistration.OfficialApiBaseUrl.TrimEnd('/'), StringComparison.OrdinalIgnoreCase)
                 || !string.IsNullOrEmpty(account.ApiAuthorization);
             _relayUrl = UseWeChatRelay ? account.ApiBaseUrl : string.Empty;
@@ -307,6 +309,21 @@ public partial class SettingsViewModel : PageViewModelBase {
         CurrentWeChatAccount.Author = WeChatAuthor;
         CurrentWeChatAccount.HeaderHtml = WeChatHeaderHtml;
         CurrentWeChatAccount.FooterHtml = WeChatFooterHtml;
+        var selectedTheme = WeChatThemeCatalog.NormalizeId(WeChatAccountTheme);
+        var globalTheme = WeChatThemeCatalog.NormalizeId(WeChatDefaultTheme);
+        if (string.IsNullOrWhiteSpace(CurrentWeChatAccount.DefaultTheme)) {
+            if (selectedTheme != globalTheme) CurrentWeChatAccount.DefaultTheme = selectedTheme;
+        }
+        else {
+            CurrentWeChatAccount.DefaultTheme = selectedTheme;
+        }
+    }
+
+    partial void OnWeChatDefaultThemeChanged(string value) {
+        if (_loadingDraft) return;
+        if (CurrentWeChatAccount != null && string.IsNullOrWhiteSpace(CurrentWeChatAccount.DefaultTheme)) {
+            WeChatAccountTheme = WeChatThemeCatalog.NormalizeId(value);
+        }
     }
 
     partial void OnWeChatHeaderHtmlChanged(string value) => OnPropertyChanged(nameof(WeChatHeaderSummary));

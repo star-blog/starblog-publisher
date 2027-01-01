@@ -81,6 +81,7 @@ public partial class SettingsViewModel {
         nameof(UseProxy), nameof(ProxyType), nameof(ProxyHost), nameof(ProxyPort), nameof(ProxyTimeout),
         nameof(UseCustomBackend), nameof(BackendUrl), nameof(Username), nameof(Password), nameof(BackendTimeout),
         nameof(EnableRegexImageParsing), nameof(ThemeMode), nameof(InterfaceStyle), nameof(WeChatDefaultTheme),
+        nameof(WeChatAccountTheme),
         nameof(WeChatAccountName), nameof(WeChatAppId), nameof(WeChatApiBaseUrl), nameof(WeChatApiAuthorization),
         nameof(WeChatAppSecret), nameof(WeChatAuthor), nameof(WeChatHeaderHtml), nameof(WeChatFooterHtml),
         nameof(CurrentWeChatAccount),
@@ -113,7 +114,7 @@ public partial class SettingsViewModel {
         };
         foreach (var account in WeChatAccounts) values.AddRange([
             account.Id, account.Name, account.AppId, account.AppSecret, account.ApiBaseUrl, account.ApiAuthorization, account.Author,
-            account.HeaderHtml, account.FooterHtml]);
+            account.HeaderHtml, account.FooterHtml, account.DefaultTheme]);
         foreach (var profile in Profiles) values.AddRange([
             profile.Name, profile.EnableAI.ToString(), profile.Provider, profile.Key, profile.Model, profile.ApiBase]);
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Concat(values.Select(v => $"{v?.Length ?? 0}:{v}")))));

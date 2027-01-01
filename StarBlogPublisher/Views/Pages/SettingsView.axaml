@@ -179,6 +179,15 @@
                             <TextBlock Text="微信公众号" Classes="SectionTitle"/>
                             <TextBlock Classes="Hint" Text="配置用于创建公众号草稿的账号，不会直接群发。"/>
                         </StackPanel>
+                        <TextBlock Classes="GroupTitle" Text="全局配置"/>
+                        <StackPanel Classes="Field">
+                            <TextBlock Text="默认排版主题 · 所有账号"/>
+                            <controls:WeChatThemePicker x:Name="WeChatThemeSelector"
+                                                        SelectedThemeId="{Binding WeChatDefaultTheme}" />
+                            <TextBlock Classes="Hint" Text="未给账号单独指定时使用。新账号默认也沿用这个主题。"/>
+                        </StackPanel>
+                        <Border Classes="Rule"/>
+                        <TextBlock Classes="GroupTitle" Text="按账号配置"/>
                         <StackPanel Classes="Field">
                             <TextBlock Text="当前账号（保存后用于发布）"/>
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
@@ -236,9 +245,10 @@
                             <TextBlock Classes="Hint" Text="同样从公众号编辑器复制。保存后放在正文和引用链接的最后，名片标签会原样保留。"/>
                         </StackPanel>
                         <StackPanel Classes="Field">
-                            <TextBlock Text="默认排版主题 · 所有账号"/>
-                            <controls:WeChatThemePicker x:Name="WeChatThemeSelector"
-                                                        SelectedThemeId="{Binding WeChatDefaultTheme}" />
+                            <TextBlock Text="默认排版主题 · 当前账号"/>
+                            <controls:WeChatThemePicker x:Name="WeChatAccountThemeSelector"
+                                                        SelectedThemeId="{Binding WeChatAccountTheme}" />
+                            <TextBlock Classes="Hint" Text="覆盖上方的全局主题。与全局相同时表示跟随全局，以后改全局会一起变。"/>
                         </StackPanel>
                         <Expander Header="高级连接设置" x:Name="WeChatAdvanced" IsExpanded="{Binding IsWeChatAdvancedExpanded}">
                             <StackPanel Classes="Form" Margin="0,12">
