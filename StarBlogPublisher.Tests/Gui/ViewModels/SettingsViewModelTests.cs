@@ -76,6 +76,47 @@ public sealed class SettingsViewModelTests {
     }
 
     [Fact]
+    public void WeChatAccountTheme_IsDraftedPerAccount_WithoutOverwritingGlobal() {
+        var vm = Shell().SettingsPage;
+        var originalGlobal = vm.WeChatDefaultTheme;
+        var first = vm.CurrentWeChatAccount!;
+        vm.WeChatAccountTheme = "warm-card";
+        vm.HasChanges.Should().BeTrue();
+        vm.CurrentWeChatAccount!.DefaultTheme.Should().Be("warm-card");
+        vm.WeChatDefaultTheme.Should().Be(originalGlobal);
+
+        var second = new WeChatAccountProfile { Name = "另一号", DefaultTheme = "github" };
+        vm.WeChatAccounts.Add(second);
+        vm.CurrentWeChatAccount = second;
+        vm.WeChatAccountTheme.Should().Be("github");
+        vm.WeChatDefaultTheme.Should().Be(originalGlobal);
+        vm.CurrentWeChatAccount = first;
+        vm.WeChatAccountTheme.Should().Be("warm-card");
+        vm.WeChatDefaultTheme.Should().Be(originalGlobal);
+
+        vm.CancelCommand.Execute(null);
+        vm.HasChanges.Should().BeFalse();
+        vm.WeChatDefaultTheme.Should().Be(originalGlobal);
+    }
+
+    [Fact]
+    public void WeChatDefaultTheme_IsGlobal_AndFollowingAccountPickerTracksIt() {
+        var vm = Shell().SettingsPage;
+        var originalGlobal = vm.WeChatDefaultTheme;
+        var nextGlobal = originalGlobal == "warm-card" ? "github" : "warm-card";
+        vm.CurrentWeChatAccount!.DefaultTheme = string.Empty;
+        vm.WeChatAccountTheme = originalGlobal;
+        vm.WeChatDefaultTheme = nextGlobal;
+        vm.HasChanges.Should().BeTrue();
+        vm.WeChatAccountTheme.Should().Be(nextGlobal);
+        vm.CurrentWeChatAccount.DefaultTheme.Should().BeEmpty();
+
+        vm.CancelCommand.Execute(null);
+        vm.HasChanges.Should().BeFalse();
+        vm.WeChatDefaultTheme.Should().Be(originalGlobal);
+    }
+
+    [Fact]
     public void SwitchingAccounts_PreservesEdits_AndRelayChoiceRestoresDraftUrl() {
         var vm = Shell().SettingsPage;
         var first = vm.CurrentWeChatAccount!;

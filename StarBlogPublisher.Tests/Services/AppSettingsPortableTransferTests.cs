@@ -59,7 +59,8 @@ public sealed class AppSettingsPortableTransferTests {
                         AppId = "wx-main",
                         AppSecret = "main-secret",
                         ApiBaseUrl = "https://api.weixin.qq.com/",
-                        Author = "Alice"
+                        Author = "Alice",
+                        DefaultTheme = "github"
                     },
                     new WeChatAccountProfile {
                         Name = "副号",
@@ -67,7 +68,8 @@ public sealed class AppSettingsPortableTransferTests {
                         AppSecret = "sub-secret",
                         ApiBaseUrl = "https://relay.example.com/",
                         ApiAuthorization = "Bearer relay-token",
-                        Author = "Bob"
+                        Author = "Bob",
+                        DefaultTheme = "warm-card"
                     }
                 ];
                 target.CurrentWeChatAccountId = target.WeChatAccounts[1].Id;
@@ -97,6 +99,8 @@ public sealed class AppSettingsPortableTransferTests {
             settings.CurrentWeChatAccount.AppId.Should().Be("wx-sub");
             settings.CurrentWeChatAccount.AppSecret.Should().Be("sub-secret");
             settings.WeChatDefaultTheme.Should().Be("warm-card");
+            settings.WeChatAccounts[0].DefaultTheme.Should().Be("github");
+            settings.CurrentWeChatAccount.DefaultTheme.Should().Be("warm-card");
             settings.ThemeMode.Should().Be(ThemeMode.Dark);
             settings.IsDarkTheme.Should().BeTrue();
             settings.InterfaceStyle.Should().Be(InterfaceStyle.Acrylic);
@@ -136,6 +140,58 @@ public sealed class AppSettingsPortableTransferTests {
             applyError.Should().BeNull();
             settings.CurrentWeChatAccount.HeaderHtml.Should().Contain("纯原创无AI污染");
             settings.CurrentWeChatAccount.FooterHtml.Should().Contain("曦远Life");
+        });
+    }
+
+    [Fact]
+    public void ExportAndApply_RoundTrip_PreservesPerAccountDefaultTheme() {
+        WithIsolatedSettings(settings => {
+            settings.TryUpdate(target => {
+                target.WeChatDefaultTheme = "newspaper";
+                target.WeChatAccounts = [
+                    new WeChatAccountProfile { Name = "主号", AppId = "wx-main", DefaultTheme = "github" },
+                    new WeChatAccountProfile { Name = "副号", AppId = "wx-sub", DefaultTheme = "warm-card" }
+                ];
+                target.CurrentWeChatAccountId = target.WeChatAccounts[0].Id;
+            }, out _).Should().BeTrue();
+
+            var exported = AppSettingsPortableTransfer.ExportJson(settings);
+            exported.Should().Contain("github");
+            exported.Should().Contain("warm-card");
+
+            settings.TryUpdate(target => {
+                target.WeChatAccounts[0].DefaultTheme = "newspaper";
+                target.WeChatAccounts[1].DefaultTheme = "newspaper";
+            }, out _).Should().BeTrue();
+
+            AppSettingsPortableTransfer.TryParse(exported, out var document, out var parseError).Should().BeTrue();
+            parseError.Should().BeNull();
+            AppSettingsPortableTransfer.TryApply(settings, document!, out var applyError).Should().BeTrue();
+            applyError.Should().BeNull();
+            settings.WeChatAccounts.Should().HaveCount(2);
+            settings.WeChatAccounts.First(account => account.Name == "主号").DefaultTheme.Should().Be("github");
+            settings.WeChatAccounts.First(account => account.Name == "副号").DefaultTheme.Should().Be("warm-card");
+        });
+    }
+
+    [Fact]
+    public void TryApply_LegacyAccountsWithoutDefaultTheme_InheritGlobalTheme() {
+        WithIsolatedSettings(settings => {
+            settings.TryUpdate(target => {
+                target.WeChatDefaultTheme = "warm-card";
+                target.WeChatAccounts = [new WeChatAccountProfile { Name = "主号", AppId = "wx-main" }];
+                target.CurrentWeChatAccountId = target.WeChatAccounts[0].Id;
+            }, out _).Should().BeTrue();
+
+            settings.CurrentWeChatAccount.DefaultTheme.Should().BeEmpty();
+            settings.ResolveWeChatTheme(settings.CurrentWeChatAccount).Should().Be("warm-card");
+
+            var exported = AppSettingsPortableTransfer.ExportJson(settings);
+            AppSettingsPortableTransfer.TryParse(exported, out var document, out _).Should().BeTrue();
+            AppSettingsPortableTransfer.TryApply(settings, document!, out var applyError).Should().BeTrue();
+            applyError.Should().BeNull();
+            settings.CurrentWeChatAccount.DefaultTheme.Should().BeEmpty();
+            settings.ResolveWeChatTheme(settings.CurrentWeChatAccount).Should().Be("warm-card");
         });
     }
 

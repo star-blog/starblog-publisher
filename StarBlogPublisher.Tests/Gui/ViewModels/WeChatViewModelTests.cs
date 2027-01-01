@@ -134,9 +134,86 @@ public class WeChatViewModelTests : IDisposable {
     }
 
     [Fact]
+    public void SwitchingAccounts_AppliesThatAccountDefaultTheme() {
+        var settings = AppSettings.Instance;
+        var previousAccounts = settings.WeChatAccounts.Select(account => account.Clone()).ToList();
+        var previousCurrentId = settings.CurrentWeChatAccountId;
+        var previousTheme = settings.WeChatDefaultTheme;
+        try {
+            var first = new WeChatAccountProfile { Name = "主号-theme-test", DefaultTheme = "github" };
+            var second = new WeChatAccountProfile { Name = "副号-theme-test", DefaultTheme = "warm-card" };
+            settings.WeChatAccounts = [first, second];
+            settings.CurrentWeChatAccountId = first.Id;
+            settings.WeChatDefaultTheme = "newspaper";
+
+            var viewModel = CreateViewModel();
+            viewModel.SelectedWeChatAccount!.Id.Should().Be(first.Id);
+            viewModel.SelectedTheme!.Id.Should().Be("github");
+
+            settings.CurrentWeChatAccountId = second.Id;
+            viewModel.SelectedWeChatAccount = viewModel.WeChatAccounts.First(account => account.Id == second.Id);
+            viewModel.SelectedTheme!.Id.Should().Be("warm-card");
+
+            settings.CurrentWeChatAccountId = first.Id;
+            viewModel.SelectedWeChatAccount = viewModel.WeChatAccounts.First(account => account.Id == first.Id);
+            viewModel.SelectedTheme!.Id.Should().Be("github");
+        }
+        finally {
+            settings.WeChatAccounts = previousAccounts;
+            settings.CurrentWeChatAccountId = previousCurrentId;
+            settings.WeChatDefaultTheme = previousTheme;
+        }
+    }
+
+    [Fact]
+    public void Constructor_UsesGlobalThemeWhenAccountThemeIsEmpty() {
+        var settings = AppSettings.Instance;
+        var previousAccounts = settings.WeChatAccounts.Select(account => account.Clone()).ToList();
+        var previousCurrentId = settings.CurrentWeChatAccountId;
+        var previousTheme = settings.WeChatDefaultTheme;
+        try {
+            var account = new WeChatAccountProfile { Name = "跟随全局-theme-test" };
+            settings.WeChatAccounts = [account];
+            settings.CurrentWeChatAccountId = account.Id;
+            settings.WeChatDefaultTheme = "warm-card";
+
+            var viewModel = CreateViewModel();
+            viewModel.SelectedTheme!.Id.Should().Be("warm-card");
+        }
+        finally {
+            settings.WeChatAccounts = previousAccounts;
+            settings.CurrentWeChatAccountId = previousCurrentId;
+            settings.WeChatDefaultTheme = previousTheme;
+        }
+    }
+
+    [Fact]
+    public void GenerateFormat_PersistsThemeOnTheSelectedAccount() {
+        var viewModel = CreateViewModel();
+        var previousTheme = AppSettings.Instance.WeChatDefaultTheme;
+        var previousAccountTheme = AppSettings.Instance.CurrentWeChatAccount.DefaultTheme;
+        try {
+            viewModel.GetType().GetField("_markdown", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .SetValue(viewModel, "# 标题\n\n正文");
+            viewModel.HasArticle = true;
+            viewModel.SelectedTheme = WeChatThemeCatalog.Resolve("warm-card");
+            viewModel.GenerateFormatCommand.Execute(null);
+
+            viewModel.SelectedWeChatAccount!.DefaultTheme.Should().Be("warm-card");
+            AppSettings.Instance.CurrentWeChatAccount.DefaultTheme.Should().Be("warm-card");
+            AppSettings.Instance.WeChatDefaultTheme.Should().Be(previousTheme);
+        }
+        finally {
+            AppSettings.Instance.WeChatDefaultTheme = previousTheme;
+            AppSettings.Instance.CurrentWeChatAccount.DefaultTheme = previousAccountTheme;
+        }
+    }
+
+    [Fact]
     public void GenerateFormat_InsertsTheSelectedAccountChromeUntilTurnedOff() {
         var viewModel = CreateViewModel();
         var previousTheme = AppSettings.Instance.WeChatDefaultTheme;
+        var previousAccountTheme = AppSettings.Instance.CurrentWeChatAccount.DefaultTheme;
         try {
             viewModel.SelectedWeChatAccount.Should().NotBeNull();
             viewModel.SelectedWeChatAccount!.HeaderHtml = "<p>文章开头标记</p>";
@@ -161,6 +238,7 @@ public class WeChatViewModelTests : IDisposable {
         }
         finally {
             AppSettings.Instance.WeChatDefaultTheme = previousTheme;
+            AppSettings.Instance.CurrentWeChatAccount.DefaultTheme = previousAccountTheme;
         }
     }
 
@@ -168,6 +246,7 @@ public class WeChatViewModelTests : IDisposable {
     public void GenerateFormat_PreservesAnEditedTitle() {
         var viewModel = CreateViewModel();
         var previousTheme = AppSettings.Instance.WeChatDefaultTheme;
+        var previousAccountTheme = AppSettings.Instance.CurrentWeChatAccount.DefaultTheme;
         try {
             viewModel.GetType().GetField("_markdown", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .SetValue(viewModel, "# 原文标题\n\n正文内容");
@@ -184,6 +263,7 @@ public class WeChatViewModelTests : IDisposable {
         }
         finally {
             AppSettings.Instance.WeChatDefaultTheme = previousTheme;
+            AppSettings.Instance.CurrentWeChatAccount.DefaultTheme = previousAccountTheme;
         }
     }
 
@@ -196,6 +276,7 @@ public class WeChatViewModelTests : IDisposable {
         await shell.Workspace.OpenPathAsync(path);
         var viewModel = CreateViewModel();
         var previousTheme = AppSettings.Instance.WeChatDefaultTheme;
+        var previousAccountTheme = AppSettings.Instance.CurrentWeChatAccount.DefaultTheme;
         try {
             viewModel.SyncFrom(shell.PublishPage);
             viewModel.ArticleTitle = "自定义标题";
@@ -221,6 +302,7 @@ public class WeChatViewModelTests : IDisposable {
         }
         finally {
             AppSettings.Instance.WeChatDefaultTheme = previousTheme;
+            AppSettings.Instance.CurrentWeChatAccount.DefaultTheme = previousAccountTheme;
         }
     }
 
