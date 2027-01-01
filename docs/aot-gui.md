@@ -60,8 +60,33 @@ win-x64 Native AOT 会把 `OperatingSystem.IsWindows()` 当成常量，Inter 那
 
 去掉 `Microsoft.Agents.AI.Workflows` 后，发布前审校走 `IChatClient.GetResponseAsync`。结构化输出仍需要显式引用 `Microsoft.Extensions.AI`（以前靠 Workflows 间接带上）。AI 相关单元测试 90 项通过。
 
+## SimdSkia 0.1.16（未跑通窗口）
+
+把 GUI 渲染后端和 Core 的 `SK*` 从 SkiaSharp 3.119.4 换成 [SimdSkia](https://www.nuget.org/packages/SimdSkia/0.1.16) 纯 C# SIMD 实现，目标是拿掉 Skia + ANGLE + HarfBuzz 合计 18.84 MB 的原生地板。启动改为 `UseSimdSkiaDesktop(options => options.UseCpu())`，并显式加入 Segoe UI / 微软雅黑 glyf 字体。`Sdcb.WordCloud` 绑的是原版 `SkiaSharp.dll` 程序集身份，兼容层无法替代，词云对话框只保留 API 拉取。
+
+FluentAvaloniaUI 3.1.0 仍传递依赖 `Avalonia.Skia`，项目里用 `ExcludeAssets=all` 挡住编译期的 `SK*` 类型冲突。ILC 会把 FA 里引用 SkiaSharp 的方法编成永远抛异常的桩。
+
+| 产物 | 解压体积 | ZIP | 主窗口 |
+| --- | ---: | ---: | ---: |
+| 当前默认（SkiaSharp + ANGLE + HarfBuzz） | 70.30 MB | 31.17 MB | 226 ms，可开窗 |
+| SimdSkia AOT exe（不含三个原生 DLL） | **56.35 MB** | **25.66 MB** | 未稳定开窗 |
+| 相对默认 | **−13.95 MB** | **−5.51 MB** | — |
+| AOT exe 本身 | 51.46 → 56.35 MB（+4.89 MB 托管光栅进 ILC） | — | — |
+
+`dotnet publish -o` 仍会把 `libSkiaSharp.dll` / `libHarfBuzzSharp.dll` 抄到输出目录（包内时间戳 2026-02/05），ANGLE `av_libglesv2.dll` 已消失。ILC `native\` 目录里只有 exe。上表按「只有 exe、不含旁路原生库」计算。
+
+### 跑不起来的原因
+
+1. **JIT**：`window_opened` 约 1.2 s 后，首次绘制 FluentIcons 时 `SimdSkia.Text.TrueTypeFont` 抛 `NotSupportedException: Only TrueType glyf fonts are supported; CFF/WOFF require separate parsers.` FluentIcons.Resources.Avalonia 的嵌入字体不是 glyf TTF。异常发生在 `WndProc` 绘制路径，`Dispatcher.UnhandledException` 接不住，进程以 `STATUS_FATAL_USER_CALLBACK_EXCEPTION` 退出。
+2. **AOT**：壳层构造完成后 `FileNotFoundException: SkiaSharp`。ILC 日志里 `IconSourceConverter`、`FAIconHelpers.CreateFromUnknown`、`FAProgressRingAnimatedVisual` 都因为缺少 SkiaSharp 程序集而变成 throw 桩。FluentAvalonia 编译时绑定的是强名称 `SkiaSharp.dll`，SimdSkia 兼容层程序集身份不同，不能当二进制替换。
+3. **Core 成像**：495 项测试里 494 通过。失败的一项是 8×70000 透明 PNG，SimdSkia 编解码认不出这个极端尺寸。封面、方向、GIF、常规压缩路径可用。
+4. **词云**：`Sdcb.WordCloud` 2.0.1 同样绑定原版 SkiaSharp 程序集，实验里拿掉了该包。
+
+结论：体积账对得上，这 18.84 MB 原生地板确实是下一刀；当前 FA 3.1.0 + FluentIcons 嵌入字体 + 词云包把这条路堵住了。要继续需要 SimdSkia 能跳过/解析 CFF 图标字体，并且 FluentAvalonia 不再硬依赖原版 SkiaSharp 程序集。
+
 ## 下一步
 
+- FluentAvalonia / FluentIcons 对原版 SkiaSharp 和 CFF 图标字体的硬依赖，是 SimdSkia 替换的阻塞项。
 - Refit `RestService.For<T>` 仍整库反射，`rd.xml` 保留 Refit 与 Newtonsoft.Json。Core 里的 `ReactiveUI.Primitives` 由 Refit 15 带入，去不掉。这是剩下最大的应用侧反射根。
 
 ## AOT 兼容性
