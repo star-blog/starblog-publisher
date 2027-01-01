@@ -29,6 +29,8 @@ public sealed class WeChatAccountProfile : INotifyPropertyChanged {
     public string HeaderHtml { get; set; } = string.Empty;
     /// <summary>文末引导 HTML，从公众号编辑器复制。空字符串表示不插入。</summary>
     public string FooterHtml { get; set; } = string.Empty;
+    /// <summary>该账号的默认排版主题 ID。空字符串表示跟随全局 WeChatDefaultTheme。</summary>
+    public string DefaultTheme { get; set; } = string.Empty;
 
     [JsonIgnore]
     public string AppSecret {
@@ -64,6 +66,7 @@ public sealed class WeChatAccountProfile : INotifyPropertyChanged {
         EncryptedAppSecret = EncryptedAppSecret,
         EncryptedApiAuthorization = EncryptedApiAuthorization,
         HeaderHtml = HeaderHtml,
-        FooterHtml = FooterHtml
+        FooterHtml = FooterHtml,
+        DefaultTheme = DefaultTheme
     };
 }

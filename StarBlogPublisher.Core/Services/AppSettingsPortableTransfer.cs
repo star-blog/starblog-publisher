@@ -143,7 +143,8 @@ public static class AppSettingsPortableTransfer {
         ApiAuthorization = account.ApiAuthorization,
         Author = account.Author,
         HeaderHtml = account.HeaderHtml,
-        FooterHtml = account.FooterHtml
+        FooterHtml = account.FooterHtml,
+        DefaultTheme = account.DefaultTheme
     };
 
     private static void ApplyPayload(AppSettings settings, PortableAppSettingsPayload payload) {
@@ -219,7 +220,8 @@ public static class AppSettingsPortableTransfer {
         ApiAuthorization = account.ApiAuthorization ?? string.Empty,
         Author = account.Author ?? string.Empty,
         HeaderHtml = account.HeaderHtml ?? string.Empty,
-        FooterHtml = account.FooterHtml ?? string.Empty
+        FooterHtml = account.FooterHtml ?? string.Empty,
+        DefaultTheme = account.DefaultTheme ?? string.Empty
     };
 
     private static void EnsureWeChatAccounts(AppSettings settings, PortableAppSettingsPayload payload) {
@@ -245,6 +247,10 @@ public static class AppSettingsPortableTransfer {
 
             if (string.IsNullOrWhiteSpace(account.ApiBaseUrl)) {
                 account.ApiBaseUrl = WeChatHttpClientRegistration.OfficialApiBaseUrl;
+            }
+
+            if (!string.IsNullOrWhiteSpace(account.DefaultTheme)) {
+                account.DefaultTheme = WeChatThemeCatalog.NormalizeId(account.DefaultTheme);
             }
         }
     }
@@ -368,6 +374,7 @@ public sealed class PortableWeChatAccount {
     public string Author { get; set; } = string.Empty;
     public string HeaderHtml { get; set; } = string.Empty;
     public string FooterHtml { get; set; } = string.Empty;
+    public string DefaultTheme { get; set; } = string.Empty;
 }
 
 [JsonSourceGenerationOptions(

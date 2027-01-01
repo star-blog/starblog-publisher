@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using StarBlogPublisher.Services.Security;
+using StarBlogPublisher.Services.Application;
 using StarBlogPublisher.Models;
 
 namespace StarBlogPublisher.Services;
@@ -114,6 +115,11 @@ public class AppSettings {
     public List<WeChatAccountProfile> WeChatAccounts { get; set; } = new();
     public string CurrentWeChatAccountId { get; set; } = string.Empty;
     public string WeChatDefaultTheme { get; set; } = "newspaper";
+
+    /// <summary>Account theme when set; otherwise the global WeChatDefaultTheme.</summary>
+    public string ResolveWeChatTheme(WeChatAccountProfile? account) =>
+        WeChatThemeCatalog.NormalizeId(
+            string.IsNullOrWhiteSpace(account?.DefaultTheme) ? WeChatDefaultTheme : account.DefaultTheme);
 
     /// <summary>Returns the active account, creating a migrated default profile when needed.</summary>
     public WeChatAccountProfile CurrentWeChatAccount {
@@ -311,6 +317,9 @@ public class AppSettings {
             }
             if (string.IsNullOrWhiteSpace(account.ApiBaseUrl)) {
                 account.ApiBaseUrl = WeChatHttpClientRegistration.OfficialApiBaseUrl;
+            }
+            if (!string.IsNullOrWhiteSpace(account.DefaultTheme)) {
+                account.DefaultTheme = WeChatThemeCatalog.NormalizeId(account.DefaultTheme);
             }
         }
 
